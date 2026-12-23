@@ -135,7 +135,7 @@ describe('GET /healthz', () => {
       expect(errRes.status).toBe(503);
       expect(await errRes.json()).toEqual({ status: 'error', db: 'error' });
 
-      const stubRes = await fetch(`http://127.0.0.1:${port}/v1/catalogue`);
+      const stubRes = await fetch(`http://127.0.0.1:${port}/v1/stats/overview`);
       expect(stubRes.status).toBe(501);
       expect(await stubRes.json()).toEqual({ error: 'not_implemented' });
     } finally {

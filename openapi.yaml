@@ -142,6 +142,46 @@ paths:
         "501":
           $ref: "#/components/responses/NotImplemented"
 
+  /v1/auth/sessions:
+    get:
+      tags: [Auth]
+      operationId: listSessions
+      summary: List active sessions for the current user
+      responses:
+        "200":
+          description: Active device sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionsResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/auth/sessions/{id}:
+    delete:
+      tags: [Auth]
+      operationId: revokeSession
+      summary: Revoke one of the current user's sessions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Session ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Session revoked
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
   /v1/invites:
     post:
       tags: [Invites]
@@ -162,6 +202,12 @@ paths:
                 $ref: "#/components/schemas/InviteResponse"
         "403":
           description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: User with this email already exists
           content:
             application/json:
               schema:
@@ -305,6 +351,12 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: Invalid media path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Media not found
           content:
@@ -642,7 +694,7 @@ components:
           format: email
         password:
           type: string
-          minLength: 8
+          minLength: 1
         device_name:
           type: string
 
@@ -665,6 +717,33 @@ components:
       properties:
         device_name:
           type: string
+
+    SessionInfo:
+      type: object
+      required: [id, device_name, created_at, expires_at, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+
+    SessionsResponse:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionInfo"
 
     UserSummary:
       type: object
@@ -734,7 +813,7 @@ components:
           minLength: 1
         password:
           type: string
-          minLength: 8
+          minLength: 10
         timezone:
           type: string
         device_name:
@@ -759,7 +838,7 @@ components:
 
     UserSettings:
       type: object
-      required: [work_hours, nudge_interval, equipment, breath_holds, language]
+      required: [work_hours, nudge_interval, equipment, breath_holds, language, timezone, updated_at]
       properties:
         work_hours:
           $ref: "#/components/schemas/WorkHours"
@@ -775,6 +854,11 @@ components:
         language:
           type: string
           enum: [en, de, es]
+        timezone:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
 
     UserSettingsPatch:
       type: object
@@ -793,6 +877,8 @@ components:
         language:
           type: string
           enum: [en, de, es]
+        timezone:
+          type: string
 
     GoalScheduleItem:
       type: object
@@ -1169,6 +1255,19 @@ components:
             type: string
         is_unilateral:
           type: boolean
+        block:
+          $ref: "#/components/schemas/Block"
+        load:
+          $ref: "#/components/schemas/LoadRating"
+        standing:
+          type: boolean
+        emphasis:
+          type: [string, "null"]
+          enum: [core, back, null]
+        equipment:
+          type: array
+          items:
+            type: string
 
     PoolItem:
       type: object
@@ -1192,7 +1291,7 @@ components:
 
     CatalogueResponse:
       type: object
-      required: [exercises, pools, stretch_sets, meditations]
+      required: [exercises, stretch_sets, meditations]
       properties:
         exercises:
           type: array

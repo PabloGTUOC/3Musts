@@ -3,6 +3,10 @@ import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 
 async function main(): Promise<void> {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required');
+  }
+
   const port = Number(process.env.PORT ?? 3000);
   const pool = createPool();
 

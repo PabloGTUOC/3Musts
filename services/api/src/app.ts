@@ -2,19 +2,64 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import * as OpenApiValidator from 'express-openapi-validator';
 import type pg from 'pg';
+import { HttpError } from './errors.js';
+import { createAuthenticateMiddleware } from './middleware/auth.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createCatalogueRouter } from './routes/catalogue.js';
+import { createInvitesRouter } from './routes/invites.js';
+import { createMediaRouter } from './routes/media.js';
+import { createProfileRouter } from './routes/profile.js';
 
 export interface AppOptions {
-  pool: Pick<pg.Pool, 'query'>;
+  pool: pg.Pool;
   openApiPath?: string;
+  jwtSecret?: string;
+  mediaDir?: string;
+}
+
+function errorCodeForStatus(status: number): string {
+  switch (status) {
+    case 400:
+      return 'validation_error';
+    case 401:
+      return 'unauthorized';
+    case 403:
+      return 'forbidden';
+    case 404:
+      return 'not_found';
+    case 405:
+      return 'method_not_allowed';
+    case 415:
+      return 'unsupported_media_type';
+    default:
+      return status >= 500 ? 'internal_error' : 'validation_error';
+  }
 }
 
 /**
- * Builds the Express application with OpenAPI request validation and /healthz.
+ * Builds the Express application with OpenAPI request validation and M1a routes.
  */
-export function createApp({ pool, openApiPath }: AppOptions): express.Express {
+export function createApp({
+  pool,
+  openApiPath,
+  jwtSecret,
+  mediaDir,
+}: AppOptions): express.Express {
   const app = express();
   const apiSpec = openApiPath ?? path.resolve(import.meta.dirname, '../../../openapi.yaml');
 
+  const getJwtSecret = (): string => {
+    const secret = jwtSecret ?? process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error('JWT_SECRET environment variable is required');
+    }
+    return secret;
+  };
+
+  const getMediaDir = (): string => mediaDir ?? process.env.MEDIA_DIR ?? '/data/media';
+
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  app.set('etag', false);
   app.use(express.json());
 
   app.get('/healthz', async (_req: Request, res: Response) => {
@@ -32,25 +77,45 @@ export function createApp({ pool, openApiPath }: AppOptions): express.Express {
       validateRequests: true,
       validateResponses: false,
       validateSecurity: false,
-      ignorePaths: /^\/healthz$/,
+      ignorePaths: /^\/(?:healthz$|v1\/media(?:\/|$))/,
     })
   );
 
-  // Stub all remaining endpoints defined in openapi.yaml until later milestones.
+  const authenticate = createAuthenticateMiddleware(pool, getJwtSecret);
+
+  app.use('/v1/auth', createAuthRouter(pool, authenticate, getJwtSecret));
+  app.use('/v1/invites', createInvitesRouter(pool, authenticate, getJwtSecret));
+  app.use('/v1/me', createProfileRouter(pool, authenticate));
+  app.use('/v1/catalogue', createCatalogueRouter(pool, authenticate));
+  app.use('/v1/media', createMediaRouter(authenticate, getMediaDir));
+
+  // Stub remaining endpoints defined in openapi.yaml until M1b.
   app.use((_req: Request, res: Response) => {
     res.status(501).json({ error: 'not_implemented' });
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) {
+      res.status(err.status).json({ error: err.code, message: err.message });
+      return;
+    }
+
     const status =
       typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number'
         ? err.status
         : 500;
     const message =
-      typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
-        ? err.message
-        : 'Internal server error';
-    res.status(status).json({ error: status === 500 ? 'internal_error' : 'validation_error', message });
+      status >= 500
+        ? 'Internal server error'
+        : typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
+          ? err.message
+          : 'Request error';
+
+    if (status >= 500) {
+      console.error('Unhandled API error:', err);
+    }
+
+    res.status(status).json({ error: errorCodeForStatus(status), message });
   });
 
   return app;
