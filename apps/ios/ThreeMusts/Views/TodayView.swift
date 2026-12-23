@@ -14,7 +14,6 @@ struct TodayView: View {
 
     @State private var selectedBlock: Block = .legs
     @State private var hasInitializedBlock = false
-    @State private var showAbout = false
     @State private var showCustomRepSheet = false
     @State private var showStretchPlayer = false
     @State private var showMeditationFlow = false
@@ -32,6 +31,10 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: Theme.Spacing.md) {
                     headerView
+
+                    if store.shouldPromptNotificationPermission {
+                        notificationExplainerCard
+                    }
 
                     if let banner = store.rejectedBanners.first {
                         rejectedBannerView(banner)
@@ -64,16 +67,14 @@ struct TodayView: View {
         }
         .sensoryFeedback(.increase, trigger: repPulse)
         .sensoryFeedback(.success, trigger: completionPulse)
-        .sheet(isPresented: $showAbout) {
-            AboutView()
-                .environment(store)
-        }
         .sheet(item: $detailSelection) { item in
             ExerciseDetailSheet(
                 exercise: item.exercise,
                 block: item.block,
                 accentColor: Theme.Colors.color(for: item.block),
-                targetReps: store.evaluation.move.targetReps
+                targetReps: store.evaluation.move.targetReps,
+                planDate: store.todayDate,
+                allowSwap: true
             )
             .environment(store)
             .presentationDetents([.medium, .large])
@@ -144,7 +145,6 @@ struct TodayView: View {
             Spacer()
 
             HStack(spacing: Theme.Spacing.sm) {
-                // Streak chip (no-op tap in M2a)
                 HStack(spacing: 5) {
                     Image(systemName: Theme.Symbols.streak)
                         .font(.system(size: 14, weight: .semibold))
@@ -159,56 +159,109 @@ struct TodayView: View {
                 .frame(minHeight: 44)
                 .background(Capsule().fill(Theme.Colors.surface))
                 .accessibilityLabel("Current streak: \(store.streakCurrent) days")
-
-                Button {
-                    showAbout = true
-                } label: {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 20, weight: .medium))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(Theme.Colors.surface))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("About")
             }
         }
     }
 
     @ViewBuilder
     private var syncStatusDot: some View {
-        if store.isOffline && store.pendingSyncCount > 0 {
-            HStack(spacing: 4) {
-                Circle().fill(Theme.Colors.streak).frame(width: 6, height: 6)
-                Text("offline · \(store.pendingSyncCount) to sync")
-                    .font(.caption2.weight(.medium))
-                    .roundedDigits()
-                    .foregroundStyle(Theme.Colors.secondaryText)
-            }
-        } else if store.isOffline {
-            HStack(spacing: 4) {
-                Circle().fill(Theme.Colors.secondaryText).frame(width: 6, height: 6)
-                Text("offline")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Theme.Colors.secondaryText)
-            }
-        } else if store.pendingSyncCount > 0 {
-            HStack(spacing: 4) {
-                Circle().fill(Theme.Colors.meditate).frame(width: 6, height: 6)
-                Text("\(store.pendingSyncCount) to sync")
-                    .font(.caption2.weight(.medium))
-                    .roundedDigits()
-                    .foregroundStyle(Theme.Colors.secondaryText)
-            }
-        } else if store.isSyncingNow {
-            HStack(spacing: 4) {
-                Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
-                Text("syncing")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Theme.Colors.secondaryText)
+        Group {
+            if store.isOffline && store.pendingSyncCount > 0 {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.streak).frame(width: 6, height: 6)
+                    Text("Offline · \(store.pendingSyncCount) to sync")
+                        .font(.caption2.weight(.medium))
+                        .roundedDigits()
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if store.isOffline {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.secondaryText).frame(width: 6, height: 6)
+                    Text("Offline")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if store.pendingSyncCount > 0 {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.meditate).frame(width: 6, height: 6)
+                    Text("\(store.pendingSyncCount) to sync")
+                        .font(.caption2.weight(.medium))
+                        .roundedDigits()
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if store.isSyncingNow {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
+                    Text("Syncing")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
+                    Text("Synced")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
             }
         }
+        .accessibilityIdentifier("sync_status_label")
+    }
+
+    private var notificationExplainerCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            HStack(spacing: Theme.Spacing.md) {
+                Image(systemName: "bell.badge.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.move)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Workday reminders")
+                        .font(Theme.Typography.cardTitle)
+                        .foregroundStyle(Theme.Colors.primaryText)
+                    Text("Gentle nudges every \(store.settings.nudgeInterval) min while reps remain, with a +10 quick-add action, plus a 20:30 check-in if today is unfinished.")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            HStack(spacing: Theme.Spacing.sm) {
+                Button {
+                    Task {
+                        let granted = await NotificationManager.shared.requestAuthorization()
+                        if granted {
+                            await NotificationManager.shared.rescheduleAsync(
+                                settings: store.settings,
+                                evaluation: store.evaluation
+                            )
+                        }
+                        store.markNotificationPromptHandled()
+                    }
+                } label: {
+                    Text("Enable reminders")
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(Theme.Colors.move))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    store.markNotificationPromptHandled()
+                } label: {
+                    Text("Not now")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                        .padding(.horizontal, Theme.Spacing.lg)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(Theme.Colors.surfaceSubtle))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .threeMustsCard()
     }
 
     // MARK: - Rejected Banner
@@ -423,6 +476,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Custom rep count")
+                .accessibilityIdentifier("custom_rep_button")
 
                 Button {
                     if store.undoLastRep(block: selectedBlock) {
@@ -752,6 +806,7 @@ private struct CustomRepSheet: View {
             }
 
             TextField("Reps", text: $repText)
+                .accessibilityIdentifier("custom_rep_field")
                 .keyboardType(.numberPad)
                 .focused($isFocused)
                 .font(.system(size: 38, weight: .bold, design: .rounded))
@@ -778,6 +833,7 @@ private struct CustomRepSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(parsedReps == nil)
+            .accessibilityIdentifier("custom_rep_submit_button")
         }
         .padding(Theme.Spacing.xl)
         .background(Theme.Colors.background.ignoresSafeArea())

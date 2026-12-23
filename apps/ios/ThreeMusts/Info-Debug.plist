@@ -31,6 +31,8 @@
 	<string>3Musts reads optional workout context to keep your activity records accurate.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>3Musts connects to your local development API server on the LAN for testing.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

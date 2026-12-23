@@ -239,6 +239,21 @@ public final class CachedPlanRecord {
         }
     }
 
+    public func setExerciseId(_ exerciseId: String, for block: Block, markSwapped: Bool = true) {
+        switch block {
+        case .legs:
+            legsExerciseId = exerciseId
+            if markSwapped { legsSwapped = true }
+        case .core:
+            coreExerciseId = exerciseId
+            if markSwapped { coreSwapped = true }
+        case .upper:
+            upperExerciseId = exerciseId
+            if markSwapped { upperSwapped = true }
+        }
+        updatedAt = Date()
+    }
+
     public var targets: DayTargets {
         DayTargets(
             stretchSeconds: stretchTargetSeconds,
@@ -315,6 +330,313 @@ public final class RejectedEventBannerRecord {
         self.detail = detail
         self.createdAt = createdAt
         self.dismissed = dismissed
+    }
+}
+
+@Model
+public final class PendingSwapRecord {
+    @Attribute(.unique) public var key: String
+    public var localDate: String
+    public var blockRaw: String
+    public var exerciseId: String
+    public var standingOnly: Bool
+    public var createdAt: Date
+
+    public init(
+        localDate: String,
+        block: Block,
+        exerciseId: String,
+        standingOnly: Bool = false,
+        createdAt: Date = Date()
+    ) {
+        self.key = "\(localDate):\(block.rawValue)"
+        self.localDate = localDate
+        self.blockRaw = block.rawValue
+        self.exerciseId = exerciseId
+        self.standingOnly = standingOnly
+        self.createdAt = createdAt
+    }
+
+    public var block: Block {
+        Block(rawValue: blockRaw) ?? .legs
+    }
+}
+
+@Model
+public final class CachedDaySummaryRecord {
+    @Attribute(.unique) public var localDate: String
+    public var stretchDone: Bool
+    public var stretchBestSeconds: Int
+    public var stretchTotalSeconds: Int
+    public var stretchTargetSeconds: Int
+    public var meditateDone: Bool
+    public var meditateBestSeconds: Int
+    public var meditateTotalSeconds: Int
+    public var meditateTargetSeconds: Int
+    public var moveDone: Bool
+    public var moveTargetReps: Int
+    public var moveLegs: Int
+    public var moveCore: Int
+    public var moveUpper: Int
+    public var complete: Bool
+    public var mustsDone: Int
+    public var updatedAt: Date
+
+    public init(
+        localDate: String,
+        stretchDone: Bool = false,
+        stretchBestSeconds: Int = 0,
+        stretchTotalSeconds: Int = 0,
+        stretchTargetSeconds: Int = 540,
+        meditateDone: Bool = false,
+        meditateBestSeconds: Int = 0,
+        meditateTotalSeconds: Int = 0,
+        meditateTargetSeconds: Int = 300,
+        moveDone: Bool = false,
+        moveTargetReps: Int = 100,
+        moveLegs: Int = 0,
+        moveCore: Int = 0,
+        moveUpper: Int = 0,
+        complete: Bool = false,
+        mustsDone: Int = 0,
+        updatedAt: Date = Date()
+    ) {
+        self.localDate = localDate
+        self.stretchDone = stretchDone
+        self.stretchBestSeconds = stretchBestSeconds
+        self.stretchTotalSeconds = stretchTotalSeconds
+        self.stretchTargetSeconds = stretchTargetSeconds
+        self.meditateDone = meditateDone
+        self.meditateBestSeconds = meditateBestSeconds
+        self.meditateTotalSeconds = meditateTotalSeconds
+        self.meditateTargetSeconds = meditateTargetSeconds
+        self.moveDone = moveDone
+        self.moveTargetReps = moveTargetReps
+        self.moveLegs = moveLegs
+        self.moveCore = moveCore
+        self.moveUpper = moveUpper
+        self.complete = complete
+        self.mustsDone = mustsDone
+        self.updatedAt = updatedAt
+    }
+
+    public func toEvaluation() -> DayEvaluation {
+        DayEvaluation(
+            localDate: localDate,
+            stretch: StretchDayStatus(
+                done: stretchDone,
+                bestSeconds: stretchBestSeconds,
+                totalSeconds: stretchTotalSeconds,
+                targetSeconds: stretchTargetSeconds
+            ),
+            meditate: MeditateDayStatus(
+                done: meditateDone,
+                bestSeconds: meditateBestSeconds,
+                totalSeconds: meditateTotalSeconds,
+                targetSeconds: meditateTargetSeconds
+            ),
+            move: MoveDayStatus(
+                done: moveDone,
+                targetReps: moveTargetReps,
+                legs: moveLegs,
+                core: moveCore,
+                upper: moveUpper
+            ),
+            complete: complete,
+            mustsDone: mustsDone
+        )
+    }
+}
+
+@Model
+public final class UserSettingsRecord {
+    @Attribute(.unique) public var key: String
+    public var workDaysCSV: String
+    public var workStart: String
+    public var workEnd: String
+    public var nudgeInterval: Int
+    public var equipmentJSON: String
+    public var breathHolds: Bool
+    public var language: String
+    public var timezone: String
+    public var updatedAt: Date
+    public var pendingPatch: Bool
+
+    public init(
+        key: String = "default",
+        workDaysCSV: String = "1,2,3,4,5",
+        workStart: String = "09:00",
+        workEnd: String = "18:00",
+        nudgeInterval: Int = 90,
+        equipmentJSON: String = "[]",
+        breathHolds: Bool = true,
+        language: String = "en",
+        timezone: String = TimeZone.current.identifier,
+        updatedAt: Date = Date(),
+        pendingPatch: Bool = false
+    ) {
+        self.key = key
+        self.workDaysCSV = workDaysCSV
+        self.workStart = workStart
+        self.workEnd = workEnd
+        self.nudgeInterval = nudgeInterval
+        self.equipmentJSON = equipmentJSON
+        self.breathHolds = breathHolds
+        self.language = language
+        self.timezone = timezone
+        self.updatedAt = updatedAt
+        self.pendingPatch = pendingPatch
+    }
+
+    public var workDays: [Int] {
+        get {
+            workDaysCSV
+                .split(separator: ",")
+                .compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+                .filter { (1...7).contains($0) }
+        }
+        set {
+            let sorted = Array(Set(newValue.filter { (1...7).contains($0) })).sorted()
+            workDaysCSV = sorted.map(String.init).joined(separator: ",")
+        }
+    }
+
+    public var equipment: [String] {
+        get {
+            guard let data = equipmentJSON.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode([String].self, from: data) else {
+                return []
+            }
+            return decoded
+        }
+        set {
+            let data = (try? JSONEncoder().encode(newValue)) ?? Data("[]".utf8)
+            equipmentJSON = String(data: data, encoding: .utf8) ?? "[]"
+        }
+    }
+
+    public func toValue() -> UserSettingsValue {
+        UserSettingsValue(
+            workDays: workDays,
+            workStart: workStart,
+            workEnd: workEnd,
+            nudgeInterval: nudgeInterval,
+            equipment: equipment,
+            breathHolds: breathHolds,
+            language: language,
+            timezone: timezone,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+@Model
+public final class CachedStreaksRecord {
+    @Attribute(.unique) public var key: String
+    public var overallCurrent: Int
+    public var overallBest: Int
+    public var stretchCurrent: Int
+    public var stretchBest: Int
+    public var meditateCurrent: Int
+    public var meditateBest: Int
+    public var moveCurrent: Int
+    public var moveBest: Int
+    public var updatedAt: Date
+
+    public init(
+        key: String = "default",
+        overallCurrent: Int = 0,
+        overallBest: Int = 0,
+        stretchCurrent: Int = 0,
+        stretchBest: Int = 0,
+        meditateCurrent: Int = 0,
+        meditateBest: Int = 0,
+        moveCurrent: Int = 0,
+        moveBest: Int = 0,
+        updatedAt: Date = Date()
+    ) {
+        self.key = key
+        self.overallCurrent = overallCurrent
+        self.overallBest = overallBest
+        self.stretchCurrent = stretchCurrent
+        self.stretchBest = stretchBest
+        self.meditateCurrent = meditateCurrent
+        self.meditateBest = meditateBest
+        self.moveCurrent = moveCurrent
+        self.moveBest = moveBest
+        self.updatedAt = updatedAt
+    }
+
+    public func toAllStreaks() -> AllStreaks {
+        AllStreaks(
+            overall: StreakCounts(current: overallCurrent, best: overallBest),
+            stretch: StreakCounts(current: stretchCurrent, best: stretchBest),
+            meditate: StreakCounts(current: meditateCurrent, best: meditateBest),
+            move: StreakCounts(current: moveCurrent, best: moveBest)
+        )
+    }
+}
+
+// MARK: - Value Models for UI / Settings / Sessions / Alternatives
+
+public struct UserSettingsValue: Codable, Equatable, Sendable {
+    public var workDays: [Int]
+    public var workStart: String
+    public var workEnd: String
+    public var nudgeInterval: Int
+    public var equipment: [String]
+    public var breathHolds: Bool
+    public var language: String
+    public var timezone: String
+    public var updatedAt: Date
+
+    public init(
+        workDays: [Int] = [1, 2, 3, 4, 5],
+        workStart: String = "09:00",
+        workEnd: String = "18:00",
+        nudgeInterval: Int = 90,
+        equipment: [String] = [],
+        breathHolds: Bool = true,
+        language: String = "en",
+        timezone: String = TimeZone.current.identifier,
+        updatedAt: Date = Date()
+    ) {
+        self.workDays = workDays
+        self.workStart = workStart
+        self.workEnd = workEnd
+        self.nudgeInterval = nudgeInterval
+        self.equipment = equipment
+        self.breathHolds = breathHolds
+        self.language = language
+        self.timezone = timezone
+        self.updatedAt = updatedAt
+    }
+}
+
+public struct SessionInfoValue: Identifiable, Equatable, Sendable {
+    public var id: String
+    public var deviceName: String
+    public var createdAt: Date
+    public var expiresAt: Date
+    public var current: Bool
+
+    public init(id: String, deviceName: String, createdAt: Date, expiresAt: Date, current: Bool) {
+        self.id = id
+        self.deviceName = deviceName
+        self.createdAt = createdAt
+        self.expiresAt = expiresAt
+        self.current = current
+    }
+}
+
+public struct SwapAlternativeItem: Identifiable, Equatable, Sendable {
+    public var id: String { exercise.id }
+    public var exercise: CatalogueExercise
+    public var reasonHint: String
+
+    public init(exercise: CatalogueExercise, reasonHint: String) {
+        self.exercise = exercise
+        self.reasonHint = reasonHint
     }
 }
 

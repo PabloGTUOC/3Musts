@@ -499,6 +499,13 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 curl http://localhost:8088/healthz
 ```
 
+To test from a physical iPhone on the same LAN, bind the dev API to `0.0.0.0` (the default is `127.0.0.1`) and point the app's Debug server override (Profile → tap Version 5 times) at `http://<mac-lan-ip>:8088`:
+
+```bash
+cd deploy
+API_DEV_HOST=0.0.0.0 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
 Import the exercise catalogue, stretch sets, meditations, and images into the database and media volume:
 
 ```bash

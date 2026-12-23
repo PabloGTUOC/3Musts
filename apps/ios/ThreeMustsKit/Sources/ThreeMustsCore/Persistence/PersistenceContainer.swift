@@ -31,7 +31,11 @@ public enum PersistenceContainer {
         CachedPlanRecord.self,
         CatalogueCacheRecord.self,
         SyncCursorRecord.self,
-        RejectedEventBannerRecord.self
+        RejectedEventBannerRecord.self,
+        PendingSwapRecord.self,
+        CachedDaySummaryRecord.self,
+        UserSettingsRecord.self,
+        CachedStreaksRecord.self
     ])
 
     /// Creates the SwiftData ModelContainer inside the App Group (or in-memory for tests).

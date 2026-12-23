@@ -51,6 +51,11 @@ public actor SyncEngine {
 
         let context = ModelContext(modelContainer)
         var outcome = SyncOutcome()
+
+        // Flush any queued offline swaps and offline settings patches first (last-write-wins).
+        let swappedOnServer = try await flushPendingSwaps(today: today, in: context)
+        let settingsPushedOnServer = try await flushPendingSettings(in: context)
+
         var firstPass = true
         var keepLooping = true
 
@@ -76,14 +81,12 @@ public actor SyncEngine {
             let remotePlansUpdated = response.plansUpdatedAt.map { isoString($0) }
             let remoteSettingsUpdated = response.settingsUpdatedAt.map { isoString($0) }
 
-            let shouldRefreshPlans = remotePlansUpdated != nil && remotePlansUpdated != cursorRecord.plansUpdatedAtISO
-            let shouldRefreshSettings = remoteSettingsUpdated != nil && remoteSettingsUpdated != cursorRecord.settingsUpdatedAtISO
+            let shouldRefreshPlans = swappedOnServer || (remotePlansUpdated != nil && remotePlansUpdated != cursorRecord.plansUpdatedAtISO)
+            let shouldRefreshSettings = !settingsPushedOnServer && remoteSettingsUpdated != nil && remoteSettingsUpdated != cursorRecord.settingsUpdatedAtISO
 
             if shouldRefreshSettings {
                 if let settings = try? await transport.fetchSettings() {
-                    cursorRecord.breathHolds = settings.breathHolds
-                    cursorRecord.language = settings.language.rawValue
-                    cursorRecord.settingsUpdatedAtISO = remoteSettingsUpdated
+                    try applyRemoteSettings(settings, in: context, cursorRecord: cursorRecord)
                     outcome.settingsRefreshed = true
                 }
             }
@@ -92,7 +95,11 @@ public actor SyncEngine {
                 let toDate = DateCutoff.addDays(today, delta: 13)
                 if let plans = try? await transport.fetchPlans(from: today, to: toDate, today: today) {
                     try upsertPlans(plans, in: context)
-                    cursorRecord.plansUpdatedAtISO = remotePlansUpdated
+                    if let latest = plans.map(\.updatedAt).max() {
+                        cursorRecord.plansUpdatedAtISO = isoString(latest)
+                    } else {
+                        cursorRecord.plansUpdatedAtISO = remotePlansUpdated
+                    }
                     outcome.plansRefreshed = true
                 }
             }
@@ -117,9 +124,7 @@ public actor SyncEngine {
 
         onProgress(0.10, "Loading settings…")
         if let settings = try? await transport.fetchSettings() {
-            cursorRecord.breathHolds = settings.breathHolds
-            cursorRecord.language = settings.language.rawValue
-            cursorRecord.settingsUpdatedAtISO = isoString(settings.updatedAt)
+            try applyRemoteSettings(settings, in: context, cursorRecord: cursorRecord)
         }
 
         onProgress(0.25, "Downloading 14-day plan…")
@@ -545,6 +550,88 @@ public actor SyncEngine {
                 }
             }
         }
+    }
+
+    private func flushPendingSwaps(today: String, in context: ModelContext) async throws -> Bool {
+        let swaps = try context.fetch(FetchDescriptor<PendingSwapRecord>(
+            sortBy: [SortDescriptor(\.createdAt)]
+        ))
+        guard !swaps.isEmpty else { return false }
+
+        var anySwapped = false
+        for swap in swaps {
+            do {
+                let res = try await transport.swapPlanExercise(
+                    date: swap.localDate,
+                    block: swap.block,
+                    exerciseId: swap.exerciseId,
+                    standingOnly: swap.standingOnly,
+                    today: today
+                )
+                try upsertPlans([res.plan] + res.updatedPlans, in: context)
+                context.delete(swap)
+                anySwapped = true
+            } catch APIError.server(let code, let msg) where code == 400 {
+                // Day locked or invalid exercise: drop queued swap and surface banner
+                context.delete(swap)
+                context.insert(RejectedEventBannerRecord(
+                    eventId: UUID(),
+                    reason: "day_locked",
+                    detail: msg
+                ))
+            }
+        }
+        try context.save()
+        return anySwapped
+    }
+
+    private func flushPendingSettings(in context: ModelContext) async throws -> Bool {
+        guard let record = try context.fetch(FetchDescriptor<UserSettingsRecord>()).first,
+              record.pendingPatch else {
+            return false
+        }
+
+        let lang = Components.Schemas.UserSettingsPatch.LanguagePayload(rawValue: record.language) ?? .en
+        let patch = Components.Schemas.UserSettingsPatch(
+            workHours: .init(days: record.workDays, start: record.workStart, end: record.workEnd),
+            nudgeInterval: record.nudgeInterval,
+            equipment: record.equipment,
+            breathHolds: record.breathHolds,
+            language: lang,
+            timezone: record.timezone
+        )
+        let updated = try await transport.updateSettings(patch)
+        let cursorRecord = try ensureCursorRecord(in: context)
+        try applyRemoteSettings(updated, in: context, cursorRecord: cursorRecord)
+        record.pendingPatch = false
+        try context.save()
+        return true
+    }
+
+    private func applyRemoteSettings(
+        _ settings: Components.Schemas.UserSettings,
+        in context: ModelContext,
+        cursorRecord: SyncCursorRecord
+    ) throws {
+        cursorRecord.breathHolds = settings.breathHolds
+        cursorRecord.language = settings.language.rawValue
+        cursorRecord.settingsUpdatedAtISO = isoString(settings.updatedAt)
+
+        let record = try context.fetch(FetchDescriptor<UserSettingsRecord>()).first ?? {
+            let created = UserSettingsRecord()
+            context.insert(created)
+            return created
+        }()
+        record.workDays = settings.workHours.days
+        record.workStart = settings.workHours.start
+        record.workEnd = settings.workHours.end
+        record.nudgeInterval = settings.nudgeInterval
+        record.equipment = settings.equipment
+        record.breathHolds = settings.breathHolds
+        record.language = settings.language.rawValue
+        record.timezone = settings.timezone
+        record.updatedAt = settings.updatedAt
+        record.pendingPatch = false
     }
 
     private func upsertPlans(_ plans: [Components.Schemas.DailyPlan], in context: ModelContext) throws {

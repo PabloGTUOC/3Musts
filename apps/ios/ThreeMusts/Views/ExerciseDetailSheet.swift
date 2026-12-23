@@ -2,20 +2,53 @@ import SwiftUI
 import ThreeMustsKit
 
 struct ExerciseDetailSheet: View {
-    let exercise: CatalogueExercise
+    let initialExercise: CatalogueExercise
     let block: Block?
     let accentColor: Color
     let targetReps: Int
+    var planDate: String? = nil
+    var allowSwap: Bool = false
 
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var currentExercise: CatalogueExercise
     @State private var isAnimatingMovement = false
+    @State private var showSwapSheet = false
+
+    init(
+        exercise: CatalogueExercise,
+        block: Block?,
+        accentColor: Color,
+        targetReps: Int,
+        planDate: String? = nil,
+        allowSwap: Bool = false
+    ) {
+        self.initialExercise = exercise
+        self.block = block
+        self.accentColor = accentColor
+        self.targetReps = targetReps
+        self.planDate = planDate
+        self.allowSwap = allowSwap
+        _currentExercise = State(initialValue: exercise)
+    }
+
+    private var exercise: CatalogueExercise {
+        currentExercise
+    }
 
     private var accentTextColor: Color {
         if let block {
             return Theme.Colors.textColor(for: block)
         }
         return accentColor
+    }
+
+    private var effectivePlanDate: String {
+        planDate ?? store.todayDate
+    }
+
+    private var canSwapOnDate: Bool {
+        allowSwap && block != nil && effectivePlanDate >= store.todayDate
     }
 
     var body: some View {
@@ -45,6 +78,17 @@ struct ExerciseDetailSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
+                    if let block {
+                        let earlier = store.earlierRepsBreakdown(
+                            localDate: effectivePlanDate,
+                            block: block,
+                            excludingExerciseId: exercise.id
+                        )
+                        if !earlier.isEmpty {
+                            earlierRepsBanner(earlier)
+                        }
+                    }
+
                     if exercise.isUnilateral {
                         unilateralCallout
                     }
@@ -61,13 +105,28 @@ struct ExerciseDetailSheet: View {
                         musclesSection(primary: primaryMuscles, secondary: secondaryMuscles)
                     }
 
-                    if block != nil {
-                        swapPlaceholderButton
+                    if let block, canSwapOnDate {
+                        swapExerciseButton(block: block)
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.lg)
                 .padding(.top, Theme.Spacing.lg)
                 .padding(.bottom, Theme.Spacing.xxl)
+            }
+        }
+        .sheet(isPresented: $showSwapSheet) {
+            if let block {
+                SwapExerciseSheet(
+                    date: effectivePlanDate,
+                    block: block,
+                    currentExercise: exercise,
+                    accentColor: accentColor
+                ) { swappedExercise in
+                    currentExercise = swappedExercise
+                }
+                .environment(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
     }
@@ -334,10 +393,37 @@ struct ExerciseDetailSheet: View {
         }
     }
 
-    // MARK: - Swap Placeholder
+    // MARK: - Earlier Reps Note & Swap
 
-    private var swapPlaceholderButton: some View {
-        Button {} label: {
+    private func earlierRepsBanner(_ breakdown: [(exerciseName: String, reps: Int)]) -> some View {
+        let summary = breakdown.map { "\($0.reps) reps logged earlier today on \($0.exerciseName)" }
+            .joined(separator: " · ")
+
+        return HStack(spacing: Theme.Spacing.md) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(accentTextColor)
+
+            Text(summary)
+                .font(Theme.Typography.roundedBody)
+                .roundedDigits()
+                .foregroundStyle(Theme.Colors.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Spacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                .fill(accentColor.opacity(0.12))
+        )
+        .accessibilityIdentifier("earlier_reps_note")
+    }
+
+    private func swapExerciseButton(block: Block) -> some View {
+        Button {
+            Haptics.impact(.light)
+            showSwapSheet = true
+        } label: {
             HStack(spacing: Theme.Spacing.sm) {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 16, weight: .semibold))
@@ -346,27 +432,27 @@ struct ExerciseDetailSheet: View {
 
                 Spacer()
 
-                Text("Coming soon")
+                Text("3 alternatives")
                     .font(.system(.caption, design: .rounded, weight: .bold))
-                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .foregroundStyle(accentTextColor)
                     .padding(.horizontal, Theme.Spacing.sm)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(Theme.Colors.surfaceSubtle))
+                    .background(Capsule().fill(accentColor.opacity(0.14)))
             }
-            .foregroundStyle(Theme.Colors.secondaryText)
+            .foregroundStyle(Theme.Colors.primaryText)
             .padding(.horizontal, Theme.Spacing.lg)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 52)
             .background(Capsule().fill(Theme.Colors.surface))
             .overlay(
                 Capsule()
-                    .strokeBorder(Theme.Colors.secondaryText.opacity(0.22), lineWidth: 1)
+                    .strokeBorder(accentColor.opacity(0.35), lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
-        .disabled(true)
         .padding(.top, Theme.Spacing.xs)
-        .accessibilityLabel("Swap exercise, coming soon")
+        .accessibilityIdentifier("swap_exercise_button")
+        .accessibilityLabel("Swap \(block.displayName) exercise")
     }
 }
 

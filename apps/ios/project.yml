@@ -44,6 +44,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "3Musts connects to your local development API server on the LAN for testing."
       configs:
         Debug:
           INFOPLIST_FILE: ThreeMusts/Info-Debug.plist
@@ -56,6 +57,7 @@ targets:
         API_BASE_URL: $(API_BASE_URL)
         NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
         NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+        NSLocalNetworkUsageDescription: "3Musts connects to your local development API server on the LAN for testing."
         UILaunchScreen: {}
     entitlements:
       path: ThreeMusts/ThreeMusts.entitlements

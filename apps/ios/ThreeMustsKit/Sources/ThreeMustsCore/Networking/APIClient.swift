@@ -58,9 +58,16 @@ public protocol ThreeMustsTransport: Sendable {
     func login(email: String, password: String, deviceName: String) async throws -> StoredSession
     func sync(cursor: Int, changes: [Components.Schemas.SyncChange]) async throws -> Components.Schemas.SyncResponse
     func fetchPlans(from: String, to: String, today: String) async throws -> [Components.Schemas.DailyPlan]
+    func fetchPlanAlternatives(date: String, block: Block, standingOnly: Bool, today: String) async throws -> [String]
+    func swapPlanExercise(date: String, block: Block, exerciseId: String?, standingOnly: Bool, today: String) async throws -> Components.Schemas.SwapResponse
     func fetchCatalogue(ifNoneMatch: String?) async throws -> (payload: CataloguePayload, data: Data, etag: String?)?
     func fetchSettings() async throws -> Components.Schemas.UserSettings
+    func updateSettings(_ patch: Components.Schemas.UserSettingsPatch) async throws -> Components.Schemas.UserSettings
     func fetchStatsSummary(today: String) async throws -> Components.Schemas.StatsSummaryResponse
+    func fetchStatsDays(from: String, to: String) async throws -> [Components.Schemas.DayStatus]
+    func listSessions() async throws -> [Components.Schemas.SessionInfo]
+    func revokeSession(id: String) async throws
+    func logout() async throws
     func downloadMedia(relativePath: String) async throws -> Data
 }
 
@@ -87,7 +94,7 @@ private struct BearerAuthMiddleware: ClientMiddleware {
 // MARK: - Live API Service
 
 public actor APIService: ThreeMustsTransport {
-    public let baseURL: URL
+    public private(set) var baseURL: URL
     private let sessionStore: any SessionStoring
     private let urlSession: URLSession
     private var onSignOut: @Sendable () async -> Void
@@ -107,6 +114,10 @@ public actor APIService: ThreeMustsTransport {
 
     public func setOnSignOut(_ handler: @escaping @Sendable () async -> Void) {
         self.onSignOut = handler
+    }
+
+    public func updateBaseURL(_ newURL: URL) {
+        self.baseURL = newURL
     }
 
     private func makeClient(authenticated: Bool) -> Client {
@@ -228,6 +239,134 @@ public actor APIService: ThreeMustsTransport {
                 return (.failure(APIError.server(400, msg)), false)
             case .undocumented(let code, _):
                 return (.failure(APIError.server(code, "Stats failed")), code == 401)
+            }
+        }
+    }
+
+    public func fetchPlanAlternatives(
+        date: String,
+        block: Block,
+        standingOnly: Bool,
+        today: String
+    ) async throws -> [String] {
+        let schemaBlock = Components.Schemas.Block(rawValue: block.rawValue) ?? .legs
+        return try await withAuthRetry { client in
+            let output = try await client.getPlanAlternatives(
+                path: .init(date: date),
+                query: .init(block: schemaBlock, standingOnly: standingOnly, today: today)
+            )
+            switch output {
+            case .ok(let ok):
+                return (.success(try ok.body.json.alternatives), false)
+            case .badRequest(let bad):
+                let msg = (try? bad.body.json.message) ?? "Bad request"
+                return (.failure(APIError.server(400, msg)), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Alternatives failed")), code == 401)
+            }
+        }
+    }
+
+    public func swapPlanExercise(
+        date: String,
+        block: Block,
+        exerciseId: String?,
+        standingOnly: Bool,
+        today: String
+    ) async throws -> Components.Schemas.SwapResponse {
+        let schemaBlock = Components.Schemas.Block(rawValue: block.rawValue) ?? .legs
+        return try await withAuthRetry { client in
+            let output = try await client.swapPlanExercise(
+                path: .init(date: date),
+                query: .init(today: today),
+                body: .json(.init(
+                    block: schemaBlock,
+                    exerciseId: exerciseId,
+                    standingOnly: standingOnly
+                ))
+            )
+            switch output {
+            case .ok(let ok):
+                return (.success(try ok.body.json), false)
+            case .badRequest(let bad):
+                let msg = (try? bad.body.json.message) ?? "Swap failed"
+                return (.failure(APIError.server(400, msg)), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Swap failed")), code == 401)
+            }
+        }
+    }
+
+    public func updateSettings(_ patch: Components.Schemas.UserSettingsPatch) async throws -> Components.Schemas.UserSettings {
+        try await withAuthRetry { client in
+            let output = try await client.updateMySettings(body: .json(patch))
+            switch output {
+            case .ok(let ok):
+                return (.success(try ok.body.json), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Settings update failed")), code == 401)
+            }
+        }
+    }
+
+    public func fetchStatsDays(from: String, to: String) async throws -> [Components.Schemas.DayStatus] {
+        try await withAuthRetry { client in
+            let output = try await client.getStatsDays(query: .init(from: from, to: to))
+            switch output {
+            case .ok(let ok):
+                return (.success(try ok.body.json.days), false)
+            case .badRequest(let bad):
+                let msg = (try? bad.body.json.message) ?? "Bad request"
+                return (.failure(APIError.server(400, msg)), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Stats days failed")), code == 401)
+            }
+        }
+    }
+
+    public func listSessions() async throws -> [Components.Schemas.SessionInfo] {
+        try await withAuthRetry { client in
+            let output = try await client.listSessions()
+            switch output {
+            case .ok(let ok):
+                return (.success(try ok.body.json.sessions), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Sessions failed")), code == 401)
+            }
+        }
+    }
+
+    public func revokeSession(id: String) async throws {
+        try await withAuthRetry { client in
+            let output = try await client.revokeSession(path: .init(id: id))
+            switch output {
+            case .noContent:
+                return (.success(()), false)
+            case .notFound(let nf):
+                let msg = (try? nf.body.json.message) ?? "Session not found"
+                return (.failure(APIError.server(404, msg)), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Revoke session failed")), code == 401)
+            }
+        }
+    }
+
+    public func logout() async throws {
+        try await withAuthRetry { client in
+            let output = try await client.logout(body: .json(.init()))
+            switch output {
+            case .noContent:
+                return (.success(()), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Logout failed")), code == 401)
             }
         }
     }

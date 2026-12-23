@@ -226,5 +226,26 @@
       "standing": true,
       "equipment": []
     }
-  ]
+  ],
+  "overrides": {
+    "fedb:Arm_Circles": {
+      "tips": {
+        "en": [
+          "Keep your shoulders relaxed and away from your ears throughout the circles.",
+          "Draw your lower ribs down and brace your core lightly instead of arching your lower back.",
+          "Move with smooth control and reverse direction halfway through your reps."
+        ],
+        "es": [
+          "Mantén los hombros relajados y lejos de las orejas durante todos los círculos.",
+          "Baja las costillas inferiores y activa suavemente el abdomen para no arquear la zona lumbar.",
+          "Realiza círculos controlados y cambia de sentido a mitad de las repeticiones."
+        ],
+        "de": [
+          "Halte deine Schultern während der gesamten Kreise entspannt und weg von den Ohren.",
+          "Ziehe die unteren Rippen leicht nach unten und spanne den Rumpf sanft an, ohne ins Hohlkreuz zu fallen.",
+          "Führe die Kreise ruhig und kontrolliert aus und wechsle nach der Hälfte die Richtung."
+        ]
+      }
+    }
+  }
 }

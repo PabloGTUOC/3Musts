@@ -100,13 +100,24 @@ private actor MockSyncTransport: ThreeMustsTransport {
     }
 
     func fetchPlans(from: String, to: String, today: String) async throws -> [Components.Schemas.DailyPlan] { [] }
+    func fetchPlanAlternatives(date: String, block: Block, standingOnly: Bool, today: String) async throws -> [String] { [] }
+    func swapPlanExercise(date: String, block: Block, exerciseId: String?, standingOnly: Bool, today: String) async throws -> Components.Schemas.SwapResponse {
+        fatalError("unused")
+    }
     func fetchCatalogue(ifNoneMatch: String?) async throws -> (payload: CataloguePayload, data: Data, etag: String?)? { nil }
     func fetchSettings() async throws -> Components.Schemas.UserSettings {
+        fatalError("unused")
+    }
+    func updateSettings(_ patch: Components.Schemas.UserSettingsPatch) async throws -> Components.Schemas.UserSettings {
         fatalError("unused")
     }
     func fetchStatsSummary(today: String) async throws -> Components.Schemas.StatsSummaryResponse {
         fatalError("unused")
     }
+    func fetchStatsDays(from: String, to: String) async throws -> [Components.Schemas.DayStatus] { [] }
+    func listSessions() async throws -> [Components.Schemas.SessionInfo] { [] }
+    func revokeSession(id: String) async throws {}
+    func logout() async throws {}
     func downloadMedia(relativePath: String) async throws -> Data { Data() }
 }
 
@@ -167,4 +178,288 @@ func timerAndMeditationTimeline() {
         return false
     }
     #expect(bodyScanSegments.count == 8)
+}
+
+// MARK: - M2c NudgeScheduler Tests
+
+private func makeLocalDate(year: Int, month: Int, day: Int, hour: Int, minute: Int, timeZone: TimeZone) -> Date {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = timeZone
+    var comps = DateComponents()
+    comps.calendar = cal
+    comps.timeZone = timeZone
+    comps.year = year
+    comps.month = month
+    comps.day = day
+    comps.hour = hour
+    comps.minute = minute
+    comps.second = 0
+    return cal.date(from: comps)!
+}
+
+@Test("NudgeScheduler: weekday schedule, no nudges on weekends, none when reps done, 20:30 only if incomplete")
+func nudgeSchedulerRules() {
+    let tz = TimeZone(identifier: "Europe/Berlin")!
+    let settings = UserSettingsValue(
+        workDays: [1, 2, 3, 4, 5],
+        workStart: "09:00",
+        workEnd: "18:00",
+        nudgeInterval: 90
+    )
+
+    // 1. Wednesday 2026-12-23 at 08:30 -> 7 rep nudges (09:00..18:00 step 90m) + 1 evening 20:30
+    let wedMorning = makeLocalDate(year: 2026, month: 12, day: 23, hour: 8, minute: 30, timeZone: tz)
+    let wedNudges = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: wedMorning,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 40, core: 100, upper: 65),
+        missingMusts: [.stretch, .meditate, .move],
+        isDayComplete: false
+    )
+    let repNudges = wedNudges.filter { $0.categoryIdentifier == NudgeCategory.reps }
+    let eveningNudges = wedNudges.filter { $0.categoryIdentifier == NudgeCategory.evening }
+    #expect(repNudges.count == 7)
+    #expect(repNudges.first?.body == "Legs 40 left · Core 100 left · Upper 65 left")
+    #expect(eveningNudges.count == 1)
+    #expect(eveningNudges.first?.fireDate == makeLocalDate(year: 2026, month: 12, day: 23, hour: 20, minute: 30, timeZone: tz))
+
+    // 2. Weekend Saturday 2026-12-26 -> 0 rep nudges, 20:30 still scheduled if incomplete
+    let satMorning = makeLocalDate(year: 2026, month: 12, day: 26, hour: 8, minute: 30, timeZone: tz)
+    let satNudges = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: satMorning,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 100, core: 100, upper: 100),
+        missingMusts: [.stretch, .meditate, .move],
+        isDayComplete: false
+    )
+    #expect(satNudges.filter { $0.categoryIdentifier == NudgeCategory.reps }.isEmpty)
+    #expect(satNudges.filter { $0.categoryIdentifier == NudgeCategory.evening }.count == 1)
+
+    // 3. Reps done on weekday, stretch still missing -> 0 rep nudges, 20:30 present
+    let repsDoneIncomplete = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: wedMorning,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 0, core: 0, upper: 0),
+        missingMusts: [.stretch],
+        isDayComplete: false
+    )
+    #expect(repsDoneIncomplete.filter { $0.categoryIdentifier == NudgeCategory.reps }.isEmpty)
+    #expect(repsDoneIncomplete.filter { $0.categoryIdentifier == NudgeCategory.evening }.count == 1)
+    #expect(repsDoneIncomplete.first?.body.contains("Stretch") == true)
+
+    // 4. Day complete -> 0 nudges at all (no rep nudges, no 20:30)
+    let allDone = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: wedMorning,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 0, core: 0, upper: 0),
+        missingMusts: [],
+        isDayComplete: true
+    )
+    #expect(allDone.isEmpty)
+}
+
+@Test("NudgeScheduler: handles DST spring-forward and fall-back days cleanly")
+func nudgeSchedulerDST() {
+    let tz = TimeZone(identifier: "Europe/Berlin")!
+    // Include Sunday (7) so DST transition days run full schedule
+    let settings = UserSettingsValue(
+        workDays: [1, 2, 3, 4, 5, 6, 7],
+        workStart: "01:00",
+        workEnd: "05:00",
+        nudgeInterval: 60
+    )
+
+    // Spring forward in Berlin: Sunday 2026-03-29 (02:00 -> 03:00, 23-hour day)
+    let springNow = makeLocalDate(year: 2026, month: 3, day: 29, hour: 0, minute: 30, timeZone: tz)
+    let springNudges = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: springNow,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 100, core: 100, upper: 100),
+        missingMusts: [.move],
+        isDayComplete: false
+    )
+    let springReps = springNudges.filter { $0.categoryIdentifier == NudgeCategory.reps }
+    let springEvening = springNudges.filter { $0.categoryIdentifier == NudgeCategory.evening }
+    // Elapsed hours from 01:00 CET to 05:00 CEST is 3 hours -> 01:00, 03:00, 04:00, 05:00 (4 slots spaced 60m elapsed)
+    #expect(springReps.count == 4)
+    for i in 1..<springReps.count {
+        #expect(Int(springReps[i].fireDate.timeIntervalSince(springReps[i - 1].fireDate)) == 3600)
+    }
+    #expect(springEvening.count == 1)
+    #expect(springEvening[0].fireDate == makeLocalDate(year: 2026, month: 3, day: 29, hour: 20, minute: 30, timeZone: tz))
+
+    // Fall back in Berlin: Sunday 2026-10-25 (03:00 -> 02:00, 25-hour day)
+    let fallNow = makeLocalDate(year: 2026, month: 10, day: 25, hour: 0, minute: 30, timeZone: tz)
+    let fallNudges = NudgeScheduler.buildSchedule(
+        settings: settings,
+        now: fallNow,
+        timeZone: tz,
+        remainingReps: RemainingRepsByBlock(legs: 100, core: 100, upper: 100),
+        missingMusts: [.move],
+        isDayComplete: false
+    )
+    let fallReps = fallNudges.filter { $0.categoryIdentifier == NudgeCategory.reps }
+    let fallEvening = fallNudges.filter { $0.categoryIdentifier == NudgeCategory.evening }
+    // Elapsed hours from 01:00 CEST to 05:00 CET is 5 hours -> 6 slots spaced 60m elapsed
+    #expect(fallReps.count == 6)
+    for i in 1..<fallReps.count {
+        #expect(Int(fallReps[i].fireDate.timeIntervalSince(fallReps[i - 1].fireDate)) == 3600)
+    }
+    #expect(fallEvening.count == 1)
+    #expect(fallEvening[0].fireDate == makeLocalDate(year: 2026, month: 10, day: 25, hour: 20, minute: 30, timeZone: tz))
+}
+
+@Test("NotificationQuickLogHandler logs +10 to first incomplete block")
+func notificationQuickLogTargetsFirstIncompleteBlock() throws {
+    let container = try PersistenceContainer.makeContainer(inMemory: true)
+    let context = ModelContext(container)
+    let tz = TimeZone(identifier: "Europe/Berlin")!
+    let now = makeLocalDate(year: 2026, month: 12, day: 23, hour: 12, minute: 0, timeZone: tz)
+
+    context.insert(RepEntryRecord(
+        localDate: "2026-12-23",
+        timezone: tz.identifier,
+        block: .legs,
+        exerciseId: "repdb:bodyweight-squat",
+        reps: 100,
+        occurredAt: now,
+        device: "iphone",
+        syncState: .pending
+    ))
+    try context.save()
+
+    let res1 = try NotificationQuickLogHandler.logTenRepsToFirstIncompleteBlock(
+        modelContainer: container,
+        now: now,
+        timeZone: tz
+    )
+    #expect(res1?.block == .core)
+    #expect(res1?.repsAdded == 10)
+    #expect(res1?.remaining.core == 90)
+}
+
+// MARK: - M2c Offline Sync Retry & Server Dedupe Test
+
+private actor MockDroppingResponseServer: ThreeMustsTransport {
+    private(set) var storedEventIds: Set<String> = []
+    private(set) var serverCursor: Int = 0
+    private(set) var syncCalls: Int = 0
+    private var shouldDropFirstResponse = true
+
+    func login(email: String, password: String, deviceName: String) async throws -> StoredSession {
+        StoredSession(accessToken: "a", refreshToken: "r", userId: "u", name: "n", email: email, timezone: "Europe/Berlin")
+    }
+
+    func sync(cursor: Int, changes: [Components.Schemas.SyncChange]) async throws -> Components.Schemas.SyncResponse {
+        syncCalls += 1
+        for change in changes {
+            switch change {
+            case .RepEntryChange(let item):
+                if storedEventIds.insert(item.id).inserted {
+                    serverCursor += 1
+                }
+            case .StretchSessionChange(let item):
+                if storedEventIds.insert(item.id).inserted {
+                    serverCursor += 1
+                }
+            case .MeditationSessionChange(let item):
+                if storedEventIds.insert(item.id).inserted {
+                    serverCursor += 1
+                }
+            case .DeleteChange:
+                break
+            }
+        }
+
+        if shouldDropFirstResponse {
+            shouldDropFirstResponse = false
+            throw APIError.network("Simulated connection drop after server commit")
+        }
+
+        return Components.Schemas.SyncResponse(
+            cursor: serverCursor,
+            changes: [],
+            hasMore: false,
+            rejected: []
+        )
+    }
+
+    func fetchPlans(from: String, to: String, today: String) async throws -> [Components.Schemas.DailyPlan] { [] }
+    func fetchPlanAlternatives(date: String, block: Block, standingOnly: Bool, today: String) async throws -> [String] { [] }
+    func swapPlanExercise(date: String, block: Block, exerciseId: String?, standingOnly: Bool, today: String) async throws -> Components.Schemas.SwapResponse {
+        fatalError("unused")
+    }
+    func fetchCatalogue(ifNoneMatch: String?) async throws -> (payload: CataloguePayload, data: Data, etag: String?)? { nil }
+    func fetchSettings() async throws -> Components.Schemas.UserSettings {
+        fatalError("unused")
+    }
+    func updateSettings(_ patch: Components.Schemas.UserSettingsPatch) async throws -> Components.Schemas.UserSettings {
+        fatalError("unused")
+    }
+    func fetchStatsSummary(today: String) async throws -> Components.Schemas.StatsSummaryResponse {
+        fatalError("unused")
+    }
+    func fetchStatsDays(from: String, to: String) async throws -> [Components.Schemas.DayStatus] { [] }
+    func listSessions() async throws -> [Components.Schemas.SessionInfo] { [] }
+    func revokeSession(id: String) async throws {}
+    func logout() async throws {}
+    func downloadMedia(relativePath: String) async throws -> Data { Data() }
+}
+
+@Test("Offline sync retry after lost response dedupes 6 events cleanly and advances cursor")
+func offlineSyncLostResponseRetryDedupes() async throws {
+    let container = try PersistenceContainer.makeContainer(inMemory: true)
+    let context = ModelContext(container)
+    let now = Date()
+
+    for i in 0..<6 {
+        context.insert(RepEntryRecord(
+            localDate: "2026-12-23",
+            timezone: "Europe/Berlin",
+            block: Block.allCases[i % 3],
+            exerciseId: "repdb:bodyweight-squat",
+            reps: 10 + i,
+            occurredAt: now.addingTimeInterval(TimeInterval(i)),
+            device: "iphone",
+            syncState: .pending
+        ))
+    }
+    try context.save()
+
+    let server = MockDroppingResponseServer()
+    let engine = SyncEngine(modelContainer: container, transport: server)
+
+    // Attempt 1: server applies all 6 events, then response drops mid-request
+    do {
+        _ = try await engine.sync(today: "2026-12-23")
+        Issue.record("Expected first sync attempt to throw simulated network error")
+    } catch {
+        // expected
+    }
+
+    let pendingStatus = SyncState.pending.rawValue
+    let stillPendingAfterDrop = try context.fetchCount(FetchDescriptor<RepEntryRecord>(
+        predicate: #Predicate { $0.syncStateRaw == pendingStatus }
+    ))
+    #expect(stillPendingAfterDrop == 6)
+
+    // Attempt 2: retry sends the exact same 6 IDs; server dedupes and returns cursor = 6
+    let retryOutcome = try await engine.sync(today: "2026-12-23")
+    #expect(retryOutcome.syncedCount == 6)
+
+    let allLocal = try context.fetch(FetchDescriptor<RepEntryRecord>())
+    #expect(allLocal.count == 6)
+    #expect(allLocal.allSatisfy { $0.syncState == .synced })
+
+    let serverCount = await server.storedEventIds.count
+    let serverCursor = await server.serverCursor
+    let localCursor = try context.fetch(FetchDescriptor<SyncCursorRecord>()).first?.cursor
+    #expect(serverCount == 6)
+    #expect(serverCursor == 6)
+    #expect(localCursor == 6)
 }

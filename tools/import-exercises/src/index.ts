@@ -37,10 +37,18 @@ interface PoolEntry {
   equipment: string[];
 }
 
+interface ExerciseOverride {
+  names?: Record<string, string>;
+  description?: Record<string, string>;
+  instructions?: Record<string, string[]>;
+  tips?: Record<string, string[]>;
+}
+
 interface PoolsFile {
   legs: PoolEntry[];
   core: PoolEntry[];
   upper: PoolEntry[];
+  overrides?: Record<string, ExerciseOverride>;
 }
 
 interface StretchStep {
@@ -384,6 +392,24 @@ async function main(): Promise<void> {
       is_unilateral: Boolean(custom.is_unilateral),
       imageCopies: [],
     });
+  }
+
+  const overrides = pools.overrides ?? {};
+  for (const ex of exercisesToUpsert) {
+    const override = overrides[ex.id];
+    if (!override) continue;
+    if (override.names) {
+      ex.names = { ...ex.names, ...override.names };
+    }
+    if (override.description) {
+      ex.description = { ...ex.description, ...override.description };
+    }
+    if (override.instructions) {
+      ex.instructions = { ...ex.instructions, ...override.instructions };
+    }
+    if (override.tips) {
+      ex.tips = { ...ex.tips, ...override.tips };
+    }
   }
 
   await fs.mkdir(mediaDir, { recursive: true });

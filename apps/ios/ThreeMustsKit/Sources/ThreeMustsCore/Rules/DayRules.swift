@@ -147,6 +147,25 @@ public struct StreakCounts: Equatable, Sendable {
     }
 }
 
+public struct AllStreaks: Equatable, Sendable {
+    public var overall: StreakCounts
+    public var stretch: StreakCounts
+    public var meditate: StreakCounts
+    public var move: StreakCounts
+
+    public init(
+        overall: StreakCounts = StreakCounts(current: 0, best: 0),
+        stretch: StreakCounts = StreakCounts(current: 0, best: 0),
+        meditate: StreakCounts = StreakCounts(current: 0, best: 0),
+        move: StreakCounts = StreakCounts(current: 0, best: 0)
+    ) {
+        self.overall = overall
+        self.stretch = stretch
+        self.meditate = meditate
+        self.move = move
+    }
+}
+
 public enum DateCutoff {
     private static func utcCalendar() -> Calendar {
         var cal = Calendar(identifier: .gregorian)
@@ -322,5 +341,28 @@ public enum DayRules {
         }
 
         return StreakCounts(current: current, best: best)
+    }
+
+    public static func computeAllStreaks(
+        evaluationsByDate: [String: DayEvaluation],
+        today: String
+    ) -> AllStreaks {
+        let overall = computeOverallStreak(
+            completionByDate: evaluationsByDate.mapValues(\.complete),
+            today: today
+        )
+        let stretch = computeOverallStreak(
+            completionByDate: evaluationsByDate.mapValues { $0.stretch.done },
+            today: today
+        )
+        let meditate = computeOverallStreak(
+            completionByDate: evaluationsByDate.mapValues { $0.meditate.done },
+            today: today
+        )
+        let move = computeOverallStreak(
+            completionByDate: evaluationsByDate.mapValues { $0.move.done },
+            today: today
+        )
+        return AllStreaks(overall: overall, stretch: stretch, meditate: meditate, move: move)
     }
 }
