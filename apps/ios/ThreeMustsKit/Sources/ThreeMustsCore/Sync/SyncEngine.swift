@@ -26,21 +26,38 @@ public struct SyncOutcome: Sendable, Equatable {
 
 /// Coordinates push/pull sync against `/v1/sync`, plan & catalogue refreshes, and media prefetching.
 public actor SyncEngine {
-    public static let deviceName = "iphone"
+    public static let defaultDeviceName: String = {
+        #if os(watchOS)
+        return "watch"
+        #else
+        return "iphone"
+        #endif
+    }()
+
+    public static let deviceName = defaultDeviceName
 
     private let modelContainer: ModelContainer
     private let transport: any ThreeMustsTransport
     private let mediaCache: MediaCache
+    private let shouldDownloadMedia: Bool
     private var isSyncing = false
 
     public init(
         modelContainer: ModelContainer,
         transport: any ThreeMustsTransport,
-        mediaCache: MediaCache = MediaCache()
+        mediaCache: MediaCache = MediaCache(),
+        shouldDownloadMedia: Bool = {
+            #if os(watchOS)
+            return false
+            #else
+            return true
+            #endif
+        }()
     ) {
         self.modelContainer = modelContainer
         self.transport = transport
         self.mediaCache = mediaCache
+        self.shouldDownloadMedia = shouldDownloadMedia
     }
 
     /// Runs a full push+pull sync loop (`while has_more`). Safe to call concurrently; coalesces if busy.
@@ -74,9 +91,12 @@ public actor SyncEngine {
                 rejected: response.rejected,
                 in: context
             )
-            try applyServerChanges(response.changes, in: context)
+            try applyServerChanges(response.changes, in: context, cursorRecord: cursorRecord)
 
             cursorRecord.cursor = response.cursor
+            if cursorRecord.firstTrackedDate == nil {
+                cursorRecord.firstTrackedDate = today
+            }
 
             let remotePlansUpdated = response.plansUpdatedAt.map { isoString($0) }
             let remoteSettingsUpdated = response.settingsUpdatedAt.map { isoString($0) }
@@ -121,6 +141,9 @@ public actor SyncEngine {
     ) async throws {
         let context = ModelContext(modelContainer)
         let cursorRecord = try ensureCursorRecord(in: context)
+        if cursorRecord.firstTrackedDate == nil {
+            cursorRecord.firstTrackedDate = today
+        }
 
         onProgress(0.10, "Loading settings…")
         if let settings = try? await transport.fetchSettings() {
@@ -180,7 +203,9 @@ public actor SyncEngine {
             return nil
         }
 
-        let allImagePaths = Array(Set(payload.exercises.flatMap { $0.images.map(\.path) })).sorted()
+        let allImagePaths = shouldDownloadMedia
+            ? Array(Set(payload.exercises.flatMap { $0.images.map(\.path) })).sorted()
+            : []
         if !allImagePaths.isEmpty {
             for (idx, path) in allImagePaths.enumerated() {
                 if await !mediaCache.hasCachedImage(for: path) {
@@ -418,7 +443,22 @@ public actor SyncEngine {
         }
     }
 
-    private func applyServerChanges(_ changes: [Components.Schemas.SyncServerChange], in context: ModelContext) throws {
+    private func applyServerChanges(
+        _ changes: [Components.Schemas.SyncServerChange],
+        in context: ModelContext,
+        cursorRecord: SyncCursorRecord? = nil
+    ) throws {
+        func recordEarliestDate(_ localDate: String) {
+            guard let cursorRecord else { return }
+            if let existing = cursorRecord.firstTrackedDate {
+                if localDate < existing {
+                    cursorRecord.firstTrackedDate = localDate
+                }
+            } else {
+                cursorRecord.firstTrackedDate = localDate
+            }
+        }
+
         for item in changes {
             guard let uuid = UUID(uuidString: item.id) else { continue }
             switch item._type {
@@ -430,6 +470,9 @@ public actor SyncEngine {
                       let reps = item.reps,
                       let occurredAt = item.occurredAt,
                       let device = item.device else { continue }
+                if item.deletedAt == nil {
+                    recordEarliestDate(localDate)
+                }
 
                 if let existing = try fetchRep(id: uuid, in: context) {
                     existing.deletedAt = item.deletedAt ?? existing.deletedAt
@@ -465,6 +508,9 @@ public actor SyncEngine {
                       let endedAt = item.endedAt,
                       let occurredAt = item.occurredAt,
                       let device = item.device else { continue }
+                if item.deletedAt == nil {
+                    recordEarliestDate(localDate)
+                }
 
                 if let existing = try fetchStretch(id: uuid, in: context) {
                     existing.deletedAt = item.deletedAt ?? existing.deletedAt
@@ -501,6 +547,9 @@ public actor SyncEngine {
                       let endedAt = item.endedAt,
                       let occurredAt = item.occurredAt,
                       let device = item.device else { continue }
+                if item.deletedAt == nil {
+                    recordEarliestDate(localDate)
+                }
 
                 if let existing = try fetchMeditation(id: uuid, in: context) {
                     existing.deletedAt = item.deletedAt ?? existing.deletedAt

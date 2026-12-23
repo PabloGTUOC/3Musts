@@ -3,6 +3,8 @@ import SwiftData
 
 public enum AppGroupConfig {
     public static let identifier = "group.es.opinasdeque.threemusts"
+    private static let activeBaseURLKey = "app_group_active_api_base_url"
+    private static let appleHealthEnabledKey = "apple_health_enabled"
 
     /// Returns the App Group container URL when provisioned, falling back to Application Support.
     public static func containerURL() -> URL {
@@ -21,9 +23,40 @@ public enum AppGroupConfig {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
+
+    public static var sharedDefaults: UserDefaults {
+        UserDefaults(suiteName: identifier) ?? .standard
+    }
+
+    public static func saveActiveBaseURL(_ url: URL) {
+        sharedDefaults.set(url.absoluteString, forKey: activeBaseURLKey)
+    }
+
+    public static func activeBaseURL(fallback: URL? = nil) -> URL {
+        if let str = sharedDefaults.string(forKey: activeBaseURLKey),
+           let url = URL(string: str) {
+            return url
+        }
+        if let fallback {
+            return fallback
+        }
+        if let plistURL = Bundle.main.infoDictionary?["API_BASE_URL"] as? String,
+           let url = URL(string: plistURL) {
+            return url
+        }
+        return URL(string: "http://localhost:8088")!
+    }
+
+    public static var appleHealthEnabled: Bool {
+        get { sharedDefaults.bool(forKey: appleHealthEnabledKey) }
+        set { sharedDefaults.set(newValue, forKey: appleHealthEnabledKey) }
+    }
 }
 
 public enum PersistenceContainer {
+    private static let lock = NSLock()
+    private nonisolated(unsafe) static var sharedOnDiskContainer: ModelContainer?
+
     public static let schema = Schema([
         RepEntryRecord.self,
         StretchSessionRecord.self,
@@ -38,15 +71,23 @@ public enum PersistenceContainer {
         CachedStreaksRecord.self
     ])
 
-    /// Creates the SwiftData ModelContainer inside the App Group (or in-memory for tests).
+    /// Creates or returns the shared SwiftData ModelContainer inside the App Group (or a fresh in-memory container for tests).
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         if inMemory {
             let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             return try ModelContainer(for: schema, configurations: [config])
         }
 
+        lock.lock()
+        defer { lock.unlock() }
+        if let existing = sharedOnDiskContainer {
+            return existing
+        }
+
         let storeURL = AppGroupConfig.containerURL().appendingPathComponent("ThreeMusts.sqlite")
         let config = ModelConfiguration(schema: schema, url: storeURL)
-        return try ModelContainer(for: schema, configurations: [config])
+        let container = try ModelContainer(for: schema, configurations: [config])
+        sharedOnDiskContainer = container
+        return container
     }
 }

@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 import ThreeMustsKit
@@ -44,9 +45,14 @@ struct ThreeMustsApp: App {
         let baseURL = ServerConfig.activeBaseURL
         let appStore = AppStore(baseURL: baseURL)
         NotificationManager.shared.configure(store: appStore, baseURL: baseURL)
+        PhoneWatchConnector.shared.configure(store: appStore)
         appStore.onRescheduleNudges = { settings, evaluation in
             NotificationManager.shared.reschedule(settings: settings, evaluation: evaluation)
         }
+        appStore.onStateDidChange = {
+            PhoneWatchConnector.shared.syncStateToWatch()
+        }
+        ThreeMustsShortcuts.updateAppShortcutParameters()
         _store = State(initialValue: appStore)
     }
 

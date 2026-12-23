@@ -56,6 +56,7 @@ public enum APIError: Error, LocalizedError, Sendable {
 
 public protocol ThreeMustsTransport: Sendable {
     func login(email: String, password: String, deviceName: String) async throws -> StoredSession
+    func createDeviceToken(deviceName: String) async throws -> StoredSession
     func sync(cursor: Int, changes: [Components.Schemas.SyncChange]) async throws -> Components.Schemas.SyncResponse
     func fetchPlans(from: String, to: String, today: String) async throws -> [Components.Schemas.DailyPlan]
     func fetchPlanAlternatives(date: String, block: Block, standingOnly: Bool, today: String) async throws -> [String]
@@ -162,6 +163,29 @@ public actor APIService: ThreeMustsTransport {
             throw APIError.server(501, "Not implemented")
         case .undocumented(let status, _):
             throw APIError.server(status, "Login failed")
+        }
+    }
+
+    public func createDeviceToken(deviceName: String) async throws -> StoredSession {
+        try await withAuthRetry { client in
+            let output = try await client.createDeviceToken(body: .json(.init(deviceName: deviceName)))
+            switch output {
+            case .created(let created):
+                let auth = try created.body.json
+                let stored = StoredSession(
+                    accessToken: auth.accessToken,
+                    refreshToken: auth.refreshToken,
+                    userId: auth.user.id,
+                    name: auth.user.name,
+                    email: auth.user.email,
+                    timezone: auth.user.timezone
+                )
+                return (.success(stored), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let status, _):
+                return (.failure(APIError.server(status, "Device token failed")), status == 401)
+            }
         }
     }
 

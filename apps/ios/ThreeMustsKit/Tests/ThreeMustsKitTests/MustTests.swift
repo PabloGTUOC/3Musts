@@ -88,6 +88,10 @@ private actor MockSyncTransport: ThreeMustsTransport {
         StoredSession(accessToken: "a", refreshToken: "r", userId: "u", name: "n", email: email, timezone: "Europe/Madrid")
     }
 
+    func createDeviceToken(deviceName: String) async throws -> StoredSession {
+        StoredSession(accessToken: "wa", refreshToken: "wr", userId: "u", name: "n", email: "dev@3musts.local", timezone: "Europe/Madrid")
+    }
+
     func sync(cursor: Int, changes: [Components.Schemas.SyncChange]) async throws -> Components.Schemas.SyncResponse {
         sentBatches.append(changes)
         nextCursor += changes.count
@@ -355,6 +359,11 @@ private actor MockDroppingResponseServer: ThreeMustsTransport {
         StoredSession(accessToken: "a", refreshToken: "r", userId: "u", name: "n", email: email, timezone: "Europe/Berlin")
     }
 
+    func createDeviceToken(deviceName: String) async throws -> StoredSession {
+        StoredSession(accessToken: "wa", refreshToken: "wr", userId: "u", name: "n", email: emailFromMock, timezone: "Europe/Berlin")
+    }
+    private let emailFromMock = "dev@3musts.local"
+
     func sync(cursor: Int, changes: [Components.Schemas.SyncChange]) async throws -> Components.Schemas.SyncResponse {
         syncCalls += 1
         for change in changes {
@@ -462,4 +471,222 @@ func offlineSyncLostResponseRetryDedupes() async throws {
     #expect(serverCount == 6)
     #expect(serverCursor == 6)
     #expect(localCursor == 6)
+}
+
+// MARK: - M3 Tests (Watch Forwarding, Complication Reps Left, HealthKit Exactly-Once)
+
+@Test("Watch event forwarding preserves UUIDs and ignores duplicates across phone store and server")
+func watchEventForwardingPreservesIDsAndDedupes() async throws {
+    let watchContainer = try PersistenceContainer.makeContainer(inMemory: true)
+    let phoneContainer = try PersistenceContainer.makeContainer(inMemory: true)
+    let watchCtx = ModelContext(watchContainer)
+    let phoneCtx = ModelContext(phoneContainer)
+
+    let repId = UUID()
+    let stretchId = UUID()
+    let medId = UUID()
+    let now = Date()
+
+    watchCtx.insert(RepEntryRecord(
+        id: repId,
+        localDate: "2026-12-23",
+        timezone: "Europe/Madrid",
+        block: .legs,
+        exerciseId: "repdb:bodyweight-squat",
+        reps: 10,
+        occurredAt: now,
+        device: "watch",
+        syncState: .pending
+    ))
+    watchCtx.insert(StretchSessionRecord(
+        id: stretchId,
+        localDate: "2026-12-23",
+        timezone: "Europe/Madrid",
+        setName: "A",
+        activeSeconds: 540,
+        startedAt: now.addingTimeInterval(-600),
+        endedAt: now,
+        occurredAt: now,
+        device: "watch",
+        syncState: .pending
+    ))
+    watchCtx.insert(MeditationSessionRecord(
+        id: medId,
+        localDate: "2026-12-23",
+        timezone: "Europe/Madrid",
+        practice: .breathCounting,
+        seconds: 300,
+        startedAt: now.addingTimeInterval(-300),
+        endedAt: now,
+        occurredAt: now,
+        device: "watch",
+        syncState: .pending
+    ))
+    try watchCtx.save()
+
+    let collected = try WatchEventForwarding.collectPendingEvents(from: watchCtx)
+    #expect(collected.count == 3)
+
+    // Encode/decode across WCSession transferUserInfo format
+    let dict = try WatchBridgeCodec.encodeEvents(collected)
+    let decoded = WatchBridgeCodec.decodeEvents(from: dict)
+    #expect(decoded?.count == 3)
+
+    // First ingest into iPhone store
+    let firstApplied = try WatchEventForwarding.ingestForwardedEvents(decoded!, into: phoneCtx)
+    #expect(firstApplied == 3)
+
+    // Duplicate delivery on iPhone must be ignored
+    let secondApplied = try WatchEventForwarding.ingestForwardedEvents(decoded!, into: phoneCtx)
+    #expect(secondApplied == 0)
+
+    let phoneReps = try phoneCtx.fetch(FetchDescriptor<RepEntryRecord>())
+    let phoneStretches = try phoneCtx.fetch(FetchDescriptor<StretchSessionRecord>())
+    let phoneMeds = try phoneCtx.fetch(FetchDescriptor<MeditationSessionRecord>())
+    #expect(phoneReps.count == 1)
+    #expect(phoneReps.first?.id == repId)
+    #expect(phoneReps.first?.device == "watch")
+    #expect(phoneStretches.first?.id == stretchId)
+    #expect(phoneStretches.first?.healthWritten == true) // Watch owns HealthKit write for Watch sessions
+    #expect(phoneMeds.first?.id == medId)
+    #expect(phoneMeds.first?.healthWritten == true)
+
+    // Phone syncs forwarded events to server; then Watch also syncs same IDs -> server dedupes
+    let server = MockDroppingResponseServer()
+    // Advance past simulated drop with empty sync, or allow first sync to throw then retry
+    let phoneEngine = SyncEngine(modelContainer: phoneContainer, transport: server)
+    _ = try? await phoneEngine.sync(today: "2026-12-23")
+    let phoneRetry = try await phoneEngine.sync(today: "2026-12-23")
+    #expect(phoneRetry.syncedCount == 3)
+
+    let watchEngine = SyncEngine(modelContainer: watchContainer, transport: server, shouldDownloadMedia: false)
+    _ = try await watchEngine.sync(today: "2026-12-23")
+
+    let serverStoredCount = await server.storedEventIds.count
+    #expect(serverStoredCount == 3)
+}
+
+@Test("Complication reps-left calculation respects per-block cap without overflow carryover")
+func complicationRepsLeftComputation() {
+    // 100/100 legs, 45/100 core, 0/100 upper -> 155 reps left
+    let eval1 = DayRules.evaluateDay(
+        localDate: "2026-12-23",
+        targets: DayTargets(stretchSeconds: 540, meditateSeconds: 300, moveReps: 100),
+        repEntries: [
+            RepEventInput(localDate: "2026-12-23", block: .legs, exerciseId: "repdb:bodyweight-squat", reps: 100),
+            RepEventInput(localDate: "2026-12-23", block: .core, exerciseId: "repdb:dead-bug", reps: 45)
+        ],
+        stretchSessions: [],
+        meditationSessions: []
+    )
+    let snap1 = WidgetSnapshotLoader.fromEvaluation(eval1, isSignedIn: true)
+    #expect(snap1.effectiveRepsDone == 145)
+    #expect(snap1.repsLeftToday == 155)
+    #expect(snap1.firstIncompleteBlock == .core)
+
+    // Overflow in legs (140/100) must NOT reduce upper's remaining reps (100 left)
+    let eval2 = DayRules.evaluateDay(
+        localDate: "2026-12-23",
+        targets: DayTargets(stretchSeconds: 540, meditateSeconds: 300, moveReps: 100),
+        repEntries: [
+            RepEventInput(localDate: "2026-12-23", block: .legs, exerciseId: "repdb:bodyweight-squat", reps: 140),
+            RepEventInput(localDate: "2026-12-23", block: .core, exerciseId: "repdb:dead-bug", reps: 100),
+            RepEventInput(localDate: "2026-12-23", block: .upper, exerciseId: "repdb:push-up", reps: 50)
+        ],
+        stretchSessions: [],
+        meditationSessions: []
+    )
+    let snap2 = WidgetSnapshotLoader.fromEvaluation(eval2, isSignedIn: true)
+    #expect(snap2.effectiveRepsDone == 250)
+    #expect(snap2.repsLeftToday == 50)
+    #expect(snap2.firstIncompleteBlock == .upper)
+
+    // All blocks complete -> 0 reps left
+    let eval3 = DayRules.evaluateDay(
+        localDate: "2026-12-23",
+        targets: DayTargets(stretchSeconds: 540, meditateSeconds: 300, moveReps: 100),
+        repEntries: [
+            RepEventInput(localDate: "2026-12-23", block: .legs, exerciseId: "repdb:bodyweight-squat", reps: 100),
+            RepEventInput(localDate: "2026-12-23", block: .core, exerciseId: "repdb:dead-bug", reps: 100),
+            RepEventInput(localDate: "2026-12-23", block: .upper, exerciseId: "repdb:push-up", reps: 100)
+        ],
+        stretchSessions: [],
+        meditationSessions: []
+    )
+    let snap3 = WidgetSnapshotLoader.fromEvaluation(eval3, isSignedIn: true)
+    #expect(snap3.effectiveRepsDone == 300)
+    #expect(snap3.repsLeftToday == 0)
+    #expect(snap3.firstIncompleteBlock == nil)
+}
+
+private actor MockHealthKitWriter: HealthKitWriting {
+    private(set) var mindfulWrites: [(start: Date, end: Date)] = []
+    private(set) var stretchWrites: [(start: Date, end: Date, activeSeconds: Int)] = []
+
+    func requestAuthorization() async throws -> Bool { true }
+
+    func writeMindfulSession(start: Date, end: Date) async throws {
+        mindfulWrites.append((start, end))
+    }
+
+    func writeFlexibilityWorkout(start: Date, end: Date, activeSeconds: Int) async throws {
+        stretchWrites.append((start, end, activeSeconds))
+    }
+}
+
+@Test("HealthExportCoordinator writes each stretch and meditation session at most once")
+func healthExportExactlyOnceGuard() async throws {
+    let container = try PersistenceContainer.makeContainer(inMemory: true)
+    let context = ModelContext(container)
+    let now = Date()
+    let stretchId = UUID()
+    let medId = UUID()
+
+    context.insert(StretchSessionRecord(
+        id: stretchId,
+        localDate: "2026-12-23",
+        timezone: "Europe/Madrid",
+        setName: "A",
+        activeSeconds: 560,
+        startedAt: now.addingTimeInterval(-600),
+        endedAt: now,
+        device: "iphone"
+    ))
+    context.insert(MeditationSessionRecord(
+        id: medId,
+        localDate: "2026-12-23",
+        timezone: "Europe/Madrid",
+        practice: .breathObservation,
+        seconds: 300,
+        startedAt: now.addingTimeInterval(-300),
+        endedAt: now,
+        device: "iphone"
+    ))
+    try context.save()
+
+    let mockWriter = MockHealthKitWriter()
+    let coordinator = HealthExportCoordinator(modelContainer: container, writer: mockWriter)
+
+    // Disabled -> 0 writes
+    let skipped = await coordinator.exportStretchIfNeeded(sessionId: stretchId, enabled: false)
+    #expect(skipped == false)
+    #expect(await mockWriter.stretchWrites.count == 0)
+
+    // Enabled -> writes once, second call is a no-op
+    let firstStretch = await coordinator.exportStretchIfNeeded(sessionId: stretchId, enabled: true)
+    let secondStretch = await coordinator.exportStretchIfNeeded(sessionId: stretchId, enabled: true)
+    #expect(firstStretch == true)
+    #expect(secondStretch == false)
+    #expect(await mockWriter.stretchWrites.count == 1)
+
+    let firstMed = await coordinator.exportMeditationIfNeeded(sessionId: medId, enabled: true)
+    let secondMed = await coordinator.exportMeditationIfNeeded(sessionId: medId, enabled: true)
+    #expect(firstMed == true)
+    #expect(secondMed == false)
+    #expect(await mockWriter.mindfulWrites.count == 1)
+
+    let savedStretch = try context.fetch(FetchDescriptor<StretchSessionRecord>(predicate: #Predicate { $0.id == stretchId })).first
+    let savedMed = try context.fetch(FetchDescriptor<MeditationSessionRecord>(predicate: #Predicate { $0.id == medId })).first
+    #expect(savedStretch?.healthWritten == true)
+    #expect(savedMed?.healthWritten == true)
 }

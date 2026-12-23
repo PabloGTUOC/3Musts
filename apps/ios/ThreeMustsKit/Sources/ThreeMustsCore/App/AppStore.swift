@@ -3,6 +3,10 @@ import Observation
 import SwiftData
 import ThreeMustsAPI
 
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
 @MainActor
 @Observable
 public final class AppStore {
@@ -17,6 +21,7 @@ public final class AppStore {
     public private(set) var signInError: String?
 
     public private(set) var todayDate: String = DateCutoff.localDateString(for: Date(), timeZone: .current)
+    public private(set) var firstTrackedDate: String = DateCutoff.localDateString(for: Date(), timeZone: .current)
     public private(set) var todayPlan: CachedPlanRecord?
     public private(set) var catalogue: CataloguePayload?
     public private(set) var evaluation: DayEvaluation = DayRules.evaluateDay(
@@ -47,13 +52,22 @@ public final class AppStore {
     public private(set) var imageDataCache: [String: Data] = [:]
     public private(set) var serverBaseURLString: String
     public var shouldPromptNotificationPermission: Bool = false
+    public var appleHealthEnabled: Bool {
+        didSet {
+            AppGroupConfig.appleHealthEnabled = appleHealthEnabled
+        }
+    }
 
     public var onRescheduleNudges: (@MainActor (UserSettingsValue, DayEvaluation) -> Void)?
+    public var onStateDidChange: (@MainActor () -> Void)?
+    public var onSyncDidFailOffline: (@MainActor () -> Void)?
 
     public let modelContainer: ModelContainer
+    public let deviceName: String
     private let sessionStore: any SessionStoring
     private let api: APIService
     private let syncEngine: SyncEngine
+    private let healthCoordinator: HealthExportCoordinator
     private let mediaCache: MediaCache
     private let networkMonitor = NetworkMonitor()
     private var debouncedSyncTask: Task<Void, Never>?
@@ -61,7 +75,7 @@ public final class AppStore {
     private static let voiceGuidanceKey = "meditation_voice_guidance_enabled"
     private static let didPromptNotificationsKey = "did_prompt_notifications_after_signin"
 
-    public init(baseURL: URL) {
+    public init(baseURL: URL, deviceName: String = SyncEngine.defaultDeviceName) {
         let container: ModelContainer
         do {
             container = try PersistenceContainer.makeContainer()
@@ -69,12 +83,15 @@ public final class AppStore {
             fatalError("Failed to initialize SwiftData container: \(error)")
         }
         self.modelContainer = container
+        self.deviceName = deviceName
         let keychain = KeychainSessionStore()
         self.sessionStore = keychain
         self.mediaCache = MediaCache()
         self.serverBaseURLString = baseURL.absoluteString
+        AppGroupConfig.saveActiveBaseURL(baseURL)
+        self.appleHealthEnabled = AppGroupConfig.appleHealthEnabled
         if UserDefaults.standard.object(forKey: Self.voiceGuidanceKey) == nil {
-            UserDefaults.standard.set(true, forKey: Self.voiceGuidanceKey)
+            UserDefaults.standard.set(deviceName != "watch", forKey: Self.voiceGuidanceKey)
         }
         self.voiceGuidanceDefault = UserDefaults.standard.bool(forKey: Self.voiceGuidanceKey)
 
@@ -84,6 +101,7 @@ public final class AppStore {
         )
         self.api = service
         self.syncEngine = SyncEngine(modelContainer: container, transport: service, mediaCache: mediaCache)
+        self.healthCoordinator = HealthExportCoordinator(modelContainer: container)
         self.isOffline = !networkMonitor.isSatisfied
 
         Task { [weak self] in
@@ -119,6 +137,7 @@ public final class AppStore {
 
     public func updateBaseURL(_ url: URL) async {
         serverBaseURLString = url.absoluteString
+        AppGroupConfig.saveActiveBaseURL(url)
         await api.updateBaseURL(url)
         if currentSession != nil {
             await syncNow()
@@ -154,6 +173,7 @@ public final class AppStore {
 
             reloadLocalState()
             await refreshOnlineSummary()
+            onStateDidChange?()
             authPhase = .ready
             if !UserDefaults.standard.bool(forKey: Self.didPromptNotificationsKey) {
                 shouldPromptNotificationPermission = true
@@ -190,6 +210,8 @@ public final class AppStore {
         currentSession = nil
         authPhase = .signedOut
         signInError = nil
+        onStateDidChange?()
+        reloadWidgets()
     }
 
     private func handleForcedSignOut() {
@@ -198,6 +220,8 @@ public final class AppStore {
         currentSession = nil
         authPhase = .signedOut
         signInError = "Your session expired. Please sign in again."
+        onStateDidChange?()
+        reloadWidgets()
     }
 
     // MARK: - Lifecycle & Sync
@@ -225,9 +249,12 @@ public final class AppStore {
             reloadLocalState()
             await refreshOnlineSummary()
             onRescheduleNudges?(settings, evaluation)
+            onStateDidChange?()
+            reloadWidgets()
         } catch {
             isOffline = true
             reloadLocalState()
+            onSyncDidFailOffline?()
         }
     }
 
@@ -295,7 +322,7 @@ public final class AppStore {
             exerciseId: exerciseId,
             reps: reps,
             occurredAt: now,
-            device: SyncEngine.deviceName,
+            device: deviceName,
             syncState: .pending
         )
         let context = modelContainer.mainContext
@@ -304,6 +331,8 @@ public final class AppStore {
 
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
     }
 
@@ -313,7 +342,7 @@ public final class AppStore {
         let now = Date()
         let localDate = DateCutoff.localDateString(for: now, timeZone: .current)
         let blockRaw = block.rawValue
-        let device = SyncEngine.deviceName
+        let device = deviceName
         let context = modelContainer.mainContext
 
         let descriptor = FetchDescriptor<RepEntryRecord>(
@@ -336,6 +365,8 @@ public final class AppStore {
 
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
         return true
     }
@@ -354,6 +385,8 @@ public final class AppStore {
 
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
         return true
     }
@@ -361,7 +394,7 @@ public final class AppStore {
     public func canUndo(block: Block) -> Bool {
         let localDate = todayDate
         let blockRaw = block.rawValue
-        let device = SyncEngine.deviceName
+        let device = deviceName
         let context = modelContainer.mainContext
 
         let descriptor = FetchDescriptor<RepEntryRecord>(
@@ -375,7 +408,14 @@ public final class AppStore {
         return ((try? context.fetchCount(descriptor)) ?? 0) > 0
     }
 
-    public func logStretchSession(setName: String, activeSeconds: Int, startedAt: Date, endedAt: Date) {
+    @discardableResult
+    public func logStretchSession(
+        setName: String,
+        activeSeconds: Int,
+        startedAt: Date,
+        endedAt: Date,
+        alreadyWrittenToHealth: Bool = false
+    ) -> UUID {
         let now = endedAt
         let tz = TimeZone.current
         let localDate = DateCutoff.localDateString(for: startedAt, timeZone: tz)
@@ -389,8 +429,9 @@ public final class AppStore {
             startedAt: startedAt,
             endedAt: endedAt,
             occurredAt: now,
-            device: SyncEngine.deviceName,
-            syncState: .pending
+            device: deviceName,
+            syncState: .pending,
+            healthWritten: alreadyWrittenToHealth
         )
         let context = modelContainer.mainContext
         context.insert(session)
@@ -398,15 +439,26 @@ public final class AppStore {
 
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
+
+        if !alreadyWrittenToHealth && appleHealthEnabled {
+            let sid = session.id
+            Task { [healthCoordinator] in
+                await healthCoordinator.exportStretchIfNeeded(sessionId: sid, enabled: true)
+            }
+        }
+        return session.id
     }
 
+    @discardableResult
     public func logMeditationSession(
         practice: MeditationPracticeKind,
         seconds: Int,
         startedAt: Date,
         endedAt: Date
-    ) {
+    ) -> UUID {
         let now = endedAt
         let tz = TimeZone.current
         let localDate = DateCutoff.localDateString(for: startedAt, timeZone: tz)
@@ -420,7 +472,7 @@ public final class AppStore {
             startedAt: startedAt,
             endedAt: endedAt,
             occurredAt: now,
-            device: SyncEngine.deviceName,
+            device: deviceName,
             syncState: .pending
         )
         let context = modelContainer.mainContext
@@ -429,7 +481,17 @@ public final class AppStore {
 
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
+
+        if appleHealthEnabled {
+            let sid = session.id
+            Task { [healthCoordinator] in
+                await healthCoordinator.exportMeditationIfNeeded(sessionId: sid, enabled: true)
+            }
+        }
+        return session.id
     }
 
     public func dismissRejectedBanner(_ banner: RejectedEventBannerRecord) {
@@ -533,6 +595,8 @@ public final class AppStore {
         try? context.save()
 
         reloadLocalState()
+        reloadWidgets()
+        onStateDidChange?()
         Task {
             await syncNow()
         }
@@ -1049,7 +1113,241 @@ public final class AppStore {
             )
         )
 
+        firstTrackedDate = computeFirstTrackedDate(in: context, today: today)
         preloadVisibleImages()
+    }
+
+    // MARK: - Apple Health Toggle
+
+    @discardableResult
+    public func setAppleHealthEnabled(_ enabled: Bool) async -> Bool {
+        guard enabled else {
+            appleHealthEnabled = false
+            onStateDidChange?()
+            return false
+        }
+        do {
+            let granted = try await LiveHealthKitWriter.shared.requestAuthorization()
+            appleHealthEnabled = granted
+            onStateDidChange?()
+            return granted
+        } catch {
+            appleHealthEnabled = false
+            onStateDidChange?()
+            return false
+        }
+    }
+
+    // MARK: - Watch Connectivity Bridge Helpers
+
+    public func fetchWatchDeviceToken() async throws -> StoredSession {
+        try await api.createDeviceToken(deviceName: "Apple Watch")
+    }
+
+    public func installWatchSession(_ session: StoredSession, baseURL: URL) async {
+        let existing = sessionStore.load()
+        let baseChanged = serverBaseURLString != baseURL.absoluteString
+        let sessionChanged = existing?.userId != session.userId || existing?.refreshToken != session.refreshToken
+
+        if baseChanged {
+            serverBaseURLString = baseURL.absoluteString
+            AppGroupConfig.saveActiveBaseURL(baseURL)
+            await api.updateBaseURL(baseURL)
+        }
+        if existing == nil || sessionChanged {
+            try? sessionStore.save(session)
+            currentSession = session
+            authPhase = .ready
+            reloadLocalState()
+            reloadWidgets()
+            Task { [weak self] in
+                await self?.bootstrapWatchIfPossible()
+            }
+        } else if baseChanged {
+            await syncNow()
+        }
+    }
+
+    private func bootstrapWatchIfPossible() async {
+        let today = DateCutoff.localDateString(for: Date(), timeZone: .current)
+        todayDate = today
+        do {
+            try await syncEngine.bootstrap(today: today) { _, _ in }
+            reloadLocalState()
+            await refreshOnlineSummary()
+            reloadWidgets()
+        } catch {
+            // Keep pushed plans/catalogue from iPhone applicationContext when offline
+        }
+    }
+
+    public func applyWatchContext(_ payload: WatchContextPayload) async {
+        if payload.signedOut {
+            debouncedSyncTask?.cancel()
+            sessionStore.clear()
+            currentSession = nil
+            authPhase = .signedOut
+            reloadWidgets()
+            return
+        }
+
+        if let auth = payload.auth, let url = URL(string: auth.baseURL) {
+            await installWatchSession(auth.session, baseURL: url)
+        } else if let url = URL(string: payload.baseURL), url.absoluteString != serverBaseURLString {
+            serverBaseURLString = url.absoluteString
+            AppGroupConfig.saveActiveBaseURL(url)
+            await api.updateBaseURL(url)
+        }
+
+        let context = modelContainer.mainContext
+        for p in payload.plans {
+            let date = p.localDate
+            if let existing = try? context.fetch(FetchDescriptor<CachedPlanRecord>(
+                predicate: #Predicate { $0.localDate == date }
+            )).first {
+                existing.stretchSet = p.stretchSet
+                existing.legsExerciseId = p.legsExerciseId
+                existing.coreExerciseId = p.coreExerciseId
+                existing.upperExerciseId = p.upperExerciseId
+                existing.stretchTargetSeconds = p.stretchTargetSeconds
+                existing.meditateTargetSeconds = p.meditateTargetSeconds
+                existing.moveTargetReps = p.moveTargetReps
+                existing.legsSwapped = p.legsSwapped
+                existing.coreSwapped = p.coreSwapped
+                existing.upperSwapped = p.upperSwapped
+                existing.updatedAt = payload.updatedAt
+            } else {
+                context.insert(CachedPlanRecord(
+                    localDate: p.localDate,
+                    stretchSet: p.stretchSet,
+                    legsExerciseId: p.legsExerciseId,
+                    coreExerciseId: p.coreExerciseId,
+                    upperExerciseId: p.upperExerciseId,
+                    stretchTargetSeconds: p.stretchTargetSeconds,
+                    meditateTargetSeconds: p.meditateTargetSeconds,
+                    moveTargetReps: p.moveTargetReps,
+                    legsSwapped: p.legsSwapped,
+                    coreSwapped: p.coreSwapped,
+                    upperSwapped: p.upperSwapped,
+                    updatedAt: payload.updatedAt
+                ))
+            }
+        }
+
+        if let cat = payload.catalogue, let data = try? JSONEncoder().encode(cat) {
+            if let existingCat = try? context.fetch(FetchDescriptor<CatalogueCacheRecord>()).first {
+                // Only overwrite if we don't already have a fuller catalogue or if empty
+                if existingCat.jsonData.isEmpty || (try? JSONDecoder().decode(CataloguePayload.self, from: existingCat.jsonData))?.exercises.isEmpty == true {
+                    existingCat.jsonData = data
+                    existingCat.updatedAt = payload.updatedAt
+                }
+            } else {
+                context.insert(CatalogueCacheRecord(key: "default", jsonData: data, etag: ""))
+            }
+        }
+
+        let settingsRec = (try? context.fetch(FetchDescriptor<UserSettingsRecord>()).first) ?? {
+            let rec = UserSettingsRecord()
+            context.insert(rec)
+            return rec
+        }()
+        if !settingsRec.pendingPatch {
+            settingsRec.breathHolds = payload.breathHolds
+            settingsRec.language = payload.language
+        }
+        appleHealthEnabled = payload.appleHealthEnabled
+        try? context.save()
+        reloadLocalState()
+        reloadWidgets()
+    }
+
+    public func exportWatchContextPayload(auth: WatchAuthPayload? = nil) -> WatchContextPayload {
+        let context = modelContainer.mainContext
+        let today = todayDate
+        let plans = (try? context.fetch(FetchDescriptor<CachedPlanRecord>(
+            predicate: #Predicate { $0.localDate >= today },
+            sortBy: [SortDescriptor(\.localDate)]
+        ))) ?? []
+        let slimPlans = Array(plans.prefix(14)).map(WatchSlimPlan.init(record:))
+
+        return WatchContextPayload(
+            baseURL: serverBaseURLString,
+            plans: slimPlans,
+            catalogue: WatchContextPayload.slimCatalogue(from: catalogue),
+            breathHolds: breathHolds,
+            language: language,
+            appleHealthEnabled: appleHealthEnabled,
+            auth: auth,
+            signedOut: currentSession == nil
+        )
+    }
+
+    public func collectPendingWatchEvents() -> [WatchForwardedEvent] {
+        (try? WatchEventForwarding.collectPendingEvents(from: modelContainer.mainContext)) ?? []
+    }
+
+    @discardableResult
+    public func ingestForwardedWatchEvents(_ events: [WatchForwardedEvent]) -> Int {
+        guard !events.isEmpty else { return 0 }
+        let applied = (try? WatchEventForwarding.ingestForwardedEvents(events, into: modelContainer.mainContext)) ?? 0
+        if applied > 0 {
+            reloadLocalState()
+            onRescheduleNudges?(settings, evaluation)
+            reloadWidgets()
+            Task {
+                await syncNow()
+            }
+        }
+        return applied
+    }
+
+    public func reloadWidgets() {
+        #if canImport(WidgetKit) && (os(iOS) || os(watchOS))
+        WidgetCenter.shared.reloadAllTimelines()
+        #if os(iOS)
+        ControlCenter.shared.reloadAllControls()
+        #endif
+        #endif
+    }
+
+    private func computeFirstTrackedDate(in context: ModelContext, today: String) -> String {
+        var earliest = today
+
+        if let cursor = try? context.fetch(FetchDescriptor<SyncCursorRecord>()).first,
+           let tracked = cursor.firstTrackedDate,
+           tracked < earliest {
+            earliest = tracked
+        }
+
+        let reps = (try? context.fetch(FetchDescriptor<RepEntryRecord>(
+            predicate: #Predicate { $0.deletedAt == nil }
+        ))) ?? []
+        for r in reps where r.localDate < earliest {
+            earliest = r.localDate
+        }
+
+        let stretches = (try? context.fetch(FetchDescriptor<StretchSessionRecord>(
+            predicate: #Predicate { $0.deletedAt == nil }
+        ))) ?? []
+        for s in stretches where s.localDate < earliest {
+            earliest = s.localDate
+        }
+
+        let meds = (try? context.fetch(FetchDescriptor<MeditationSessionRecord>(
+            predicate: #Predicate { $0.deletedAt == nil }
+        ))) ?? []
+        for m in meds where m.localDate < earliest {
+            earliest = m.localDate
+        }
+
+        let cachedDays = (try? context.fetch(FetchDescriptor<CachedDaySummaryRecord>())) ?? []
+        for d in cachedDays where (d.mustsDone > 0 || d.stretchTotalSeconds > 0 || d.meditateTotalSeconds > 0 || d.moveLegs > 0 || d.moveCore > 0 || d.moveUpper > 0) {
+            if d.localDate < earliest {
+                earliest = d.localDate
+            }
+        }
+
+        return earliest
     }
 
     private func computeLocalStreaksFallback(in context: ModelContext, today: String) -> AllStreaks {

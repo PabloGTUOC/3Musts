@@ -165,47 +165,11 @@ struct TodayView: View {
 
     @ViewBuilder
     private var syncStatusDot: some View {
-        Group {
-            if store.isOffline && store.pendingSyncCount > 0 {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.Colors.streak).frame(width: 6, height: 6)
-                    Text("Offline · \(store.pendingSyncCount) to sync")
-                        .font(.caption2.weight(.medium))
-                        .roundedDigits()
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                }
-            } else if store.isOffline {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.Colors.secondaryText).frame(width: 6, height: 6)
-                    Text("Offline")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                }
-            } else if store.pendingSyncCount > 0 {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.Colors.meditate).frame(width: 6, height: 6)
-                    Text("\(store.pendingSyncCount) to sync")
-                        .font(.caption2.weight(.medium))
-                        .roundedDigits()
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                }
-            } else if store.isSyncingNow {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
-                    Text("Syncing")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                }
-            } else {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
-                    Text("Synced")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                }
-            }
-        }
-        .accessibilityIdentifier("sync_status_label")
+        SyncStatusBadge(
+            isOffline: store.isOffline,
+            pendingSyncCount: store.pendingSyncCount,
+            isSyncingNow: store.isSyncingNow
+        )
     }
 
     private var notificationExplainerCard: some View {

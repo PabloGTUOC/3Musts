@@ -375,3 +375,55 @@ final class MeditationSpeechPlayer {
         }
     }
 }
+
+// MARK: - Shared Sync Status Badge
+
+struct SyncStatusBadge: View {
+    let isOffline: Bool
+    let pendingSyncCount: Int
+    let isSyncingNow: Bool
+
+    var body: some View {
+        Group {
+            if isOffline && pendingSyncCount > 0 {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.streak).frame(width: 6, height: 6)
+                    Text("Offline · \(pendingSyncCount) to sync")
+                        .font(.caption2.weight(.medium))
+                        .roundedDigits()
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if isOffline {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.secondaryText).frame(width: 6, height: 6)
+                    Text("Offline")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if pendingSyncCount > 0 {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.meditate).frame(width: 6, height: 6)
+                    Text("\(pendingSyncCount) to sync")
+                        .font(.caption2.weight(.medium))
+                        .roundedDigits()
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else if isSyncingNow {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
+                    Text("Syncing")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            } else {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.Colors.move).frame(width: 6, height: 6)
+                    Text("Synced")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            }
+        }
+        .accessibilityIdentifier("sync_status_label")
+    }
+}

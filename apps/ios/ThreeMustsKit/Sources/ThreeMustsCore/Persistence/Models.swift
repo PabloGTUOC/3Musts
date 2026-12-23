@@ -80,6 +80,7 @@ public final class StretchSessionRecord {
     public var deleteSyncStateRaw: String?
     public var rejectReason: String?
     public var seq: Int?
+    public var healthWritten: Bool = false
 
     public init(
         id: UUID = UUID(),
@@ -95,7 +96,8 @@ public final class StretchSessionRecord {
         syncState: SyncState = .pending,
         deleteSyncState: SyncState? = nil,
         rejectReason: String? = nil,
-        seq: Int? = nil
+        seq: Int? = nil,
+        healthWritten: Bool = false
     ) {
         self.id = id
         self.localDate = localDate
@@ -111,6 +113,7 @@ public final class StretchSessionRecord {
         self.deleteSyncStateRaw = deleteSyncState?.rawValue
         self.rejectReason = rejectReason
         self.seq = seq
+        self.healthWritten = healthWritten
     }
 
     public var syncState: SyncState {
@@ -140,6 +143,7 @@ public final class MeditationSessionRecord {
     public var deleteSyncStateRaw: String?
     public var rejectReason: String?
     public var seq: Int?
+    public var healthWritten: Bool = false
 
     public init(
         id: UUID = UUID(),
@@ -155,7 +159,8 @@ public final class MeditationSessionRecord {
         syncState: SyncState = .pending,
         deleteSyncState: SyncState? = nil,
         rejectReason: String? = nil,
-        seq: Int? = nil
+        seq: Int? = nil,
+        healthWritten: Bool = false
     ) {
         self.id = id
         self.localDate = localDate
@@ -171,6 +176,7 @@ public final class MeditationSessionRecord {
         self.deleteSyncStateRaw = deleteSyncState?.rawValue
         self.rejectReason = rejectReason
         self.seq = seq
+        self.healthWritten = healthWritten
     }
 
     public var practice: MeditationPracticeKind {
@@ -288,6 +294,7 @@ public final class SyncCursorRecord {
     public var language: String
     public var cachedStreakCurrent: Int
     public var cachedStreakBest: Int
+    public var firstTrackedDate: String?
 
     public init(
         key: String = "default",
@@ -297,7 +304,8 @@ public final class SyncCursorRecord {
         breathHolds: Bool = true,
         language: String = "en",
         cachedStreakCurrent: Int = 0,
-        cachedStreakBest: Int = 0
+        cachedStreakBest: Int = 0,
+        firstTrackedDate: String? = nil
     ) {
         self.key = key
         self.cursor = cursor
@@ -307,6 +315,7 @@ public final class SyncCursorRecord {
         self.language = language
         self.cachedStreakCurrent = cachedStreakCurrent
         self.cachedStreakBest = cachedStreakBest
+        self.firstTrackedDate = firstTrackedDate
     }
 }
 

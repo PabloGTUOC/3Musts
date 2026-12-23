@@ -13,6 +13,7 @@ struct ProfileView: View {
     @State private var showDebugServerCard = false
     @State private var serverInput: String = ""
     @State private var serverSavedHint: String?
+    @State private var healthErrorHint: String?
 
     private let weekdayItems: [(iso: Int, short: String)] = [
         (1, "M"), (2, "T"), (3, "W"), (4, "T"), (5, "F"), (6, "S"), (7, "S")
@@ -192,6 +193,19 @@ struct ProfileView: View {
             get: { store.voiceGuidanceDefault },
             set: { store.updateSettings(voiceGuidance: $0) }
         )
+        let healthBinding = Binding<Bool>(
+            get: { store.appleHealthEnabled },
+            set: { newValue in
+                Task {
+                    let enabled = await store.setAppleHealthEnabled(newValue)
+                    if newValue && !enabled {
+                        healthErrorHint = "Could not enable Apple Health access. Check Privacy → Health in Settings."
+                    } else {
+                        healthErrorHint = nil
+                    }
+                }
+            }
+        )
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             Text("Nudges & Practice")
@@ -253,6 +267,27 @@ struct ProfileView: View {
                 }
             }
             .tint(Theme.Colors.meditate)
+
+            Divider()
+
+            Toggle(isOn: healthBinding) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Apple Health")
+                        .font(Theme.Typography.roundedBody)
+                        .foregroundStyle(Theme.Colors.primaryText)
+                    Text("Write meditations as mindful minutes and stretches as flexibility workouts")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                }
+            }
+            .tint(Theme.Colors.stretch)
+            .accessibilityIdentifier("apple_health_toggle")
+
+            if let healthErrorHint {
+                Text(healthErrorHint)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.stretch)
+            }
 
             Divider()
 

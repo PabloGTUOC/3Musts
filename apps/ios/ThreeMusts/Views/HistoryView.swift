@@ -69,9 +69,11 @@ struct HistoryView: View {
     private var headerView: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(store.isOffline ? "Offline cache" : "Synced history")
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(Theme.Colors.secondaryText)
+                SyncStatusBadge(
+                    isOffline: store.isOffline,
+                    pendingSyncCount: store.pendingSyncCount,
+                    isSyncingNow: store.isSyncingNow
+                )
 
                 Text("History")
                     .font(Theme.Typography.screenTitle)
@@ -279,6 +281,7 @@ struct HistoryView: View {
     private func dayCell(dayNumber: Int, localDate: String) -> some View {
         let isToday = localDate == store.todayDate
         let isFuture = localDate > store.todayDate
+        let isBeforeHistory = localDate < store.firstTrackedDate
         let eval = evaluations[localDate]
         let stretchDone = eval?.stretch.done ?? false
         let meditateDone = eval?.meditate.done ?? false
@@ -294,15 +297,20 @@ struct HistoryView: View {
                     .font(.system(size: 14, weight: isToday || allDone ? .bold : .medium, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(
-                        isFuture
-                            ? Theme.Colors.secondaryText.opacity(0.45)
+                        (isFuture || isBeforeHistory)
+                            ? Theme.Colors.secondaryText.opacity(0.38)
                             : Theme.Colors.primaryText
                     )
 
-                HStack(spacing: 3) {
-                    mustDot(done: stretchDone, color: Theme.Colors.stretch, isFuture: isFuture)
-                    mustDot(done: meditateDone, color: Theme.Colors.meditate, isFuture: isFuture)
-                    mustDot(done: moveDone, color: Theme.Colors.move, isFuture: isFuture)
+                if isBeforeHistory || isFuture {
+                    Color.clear
+                        .frame(height: 6)
+                } else {
+                    HStack(spacing: 3) {
+                        mustDot(done: stretchDone, color: Theme.Colors.stretch)
+                        mustDot(done: meditateDone, color: Theme.Colors.meditate)
+                        mustDot(done: moveDone, color: Theme.Colors.move)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -312,7 +320,11 @@ struct HistoryView: View {
                     .fill(
                         allDone
                             ? Theme.Colors.move.opacity(0.12)
-                            : (isToday ? Theme.Colors.surfaceSubtle : Theme.Colors.surfaceSubtle.opacity(0.45))
+                            : (isToday
+                                ? Theme.Colors.surfaceSubtle
+                                : ((isBeforeHistory || isFuture)
+                                    ? Theme.Colors.surfaceSubtle.opacity(0.24)
+                                    : Theme.Colors.surfaceSubtle.opacity(0.45)))
                     )
             )
             .overlay(
@@ -325,12 +337,16 @@ struct HistoryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("history_day_\(localDate)")
-        .accessibilityLabel("\(localDate), \(eval?.mustsDone ?? 0) of 3 musts done")
+        .accessibilityLabel(
+            isBeforeHistory
+                ? "\(localDate), before account history"
+                : "\(localDate), \(eval?.mustsDone ?? 0) of 3 musts done"
+        )
     }
 
-    private func mustDot(done: Bool, color: Color, isFuture: Bool) -> some View {
+    private func mustDot(done: Bool, color: Color) -> some View {
         Circle()
-            .fill(done ? color : (isFuture ? color.opacity(0.08) : color.opacity(0.20)))
+            .fill(done ? color : color.opacity(0.20))
             .frame(width: 6, height: 6)
     }
 
