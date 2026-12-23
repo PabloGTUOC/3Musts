@@ -503,6 +503,13 @@ cd deploy
 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm 3musts-api import-exercises
 ```
 
+Seed the local development account (`dev@3musts.local` / `devpassword123`, refuses in production):
+
+```bash
+cd deploy
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm -e ALLOW_DEV_SEED=1 3musts-api seed-dev
+```
+
 Generate the Xcode project (`apps/ios/ThreeMusts.xcodeproj` is gitignored):
 
 ```bash

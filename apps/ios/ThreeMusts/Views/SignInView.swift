@@ -1,0 +1,149 @@
+import SwiftUI
+import ThreeMustsKit
+
+struct SignInView: View {
+    @Environment(AppStore.self) private var store
+    @State private var email: String = ""
+    @State private var password: String = ""
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case email
+        case password
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.Colors.background
+                .ignoresSafeArea()
+
+            if case .bootstrapping(let progress, let status) = store.authPhase {
+                bootstrappingView(progress: progress, status: status)
+            } else {
+                signInFormView
+            }
+        }
+    }
+
+    private var signInFormView: some View {
+        ScrollView {
+            VStack(spacing: Theme.Spacing.xl) {
+                Spacer(minLength: Theme.Spacing.xxl)
+
+                VStack(spacing: Theme.Spacing.md) {
+                    ThreeCirclesMark(size: 72)
+
+                    Text("3Musts")
+                        .font(.system(size: 38, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.Colors.primaryText)
+
+                    Text("Stretch. Meditate. Move. Every day.")
+                        .font(Theme.Typography.roundedBody)
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(spacing: Theme.Spacing.md) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        Text("Email")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(Theme.Colors.secondaryText)
+
+                        TextField("you@example.com", text: $email)
+                            .accessibilityIdentifier("email_field")
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.emailAddress)
+                            .textContentType(.emailAddress)
+                            .autocorrectionDisabled()
+                            .focused($focusedField, equals: .email)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .password }
+                            .padding(.horizontal, Theme.Spacing.lg)
+                            .frame(minHeight: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                                    .fill(Theme.Colors.surfaceSubtle)
+                            )
+                            .foregroundStyle(Theme.Colors.primaryText)
+                    }
+
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        Text("Password")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(Theme.Colors.secondaryText)
+
+                        SecureField("Password", text: $password)
+                            .accessibilityIdentifier("password_field")
+                            .textContentType(.password)
+                            .focused($focusedField, equals: .password)
+                            .submitLabel(.go)
+                            .onSubmit { submit() }
+                            .padding(.horizontal, Theme.Spacing.lg)
+                            .frame(minHeight: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                                    .fill(Theme.Colors.surfaceSubtle)
+                            )
+                            .foregroundStyle(Theme.Colors.primaryText)
+                    }
+
+                    if let error = store.signInError {
+                        HStack(spacing: Theme.Spacing.sm) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                            Text(error)
+                                .font(Theme.Typography.caption)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(Theme.Colors.stretch)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, Theme.Spacing.xs)
+                    }
+                }
+                .threeMustsCard()
+
+                Button(action: submit) {
+                    Text("Sign in")
+                        .font(.system(.headline, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.background)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 54)
+                        .background(Capsule().fill(Theme.Colors.primaryText))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sign_in_button")
+
+                Spacer(minLength: Theme.Spacing.xxl)
+            }
+            .padding(.horizontal, Theme.Spacing.xl)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func bootstrappingView(progress: Double, status: String) -> some View {
+        VStack(spacing: Theme.Spacing.xl) {
+            ThreeCirclesMark(size: 84, isPulsing: true)
+
+            VStack(spacing: Theme.Spacing.sm) {
+                Text("Getting today ready…")
+                    .font(Theme.Typography.title)
+                    .foregroundStyle(Theme.Colors.primaryText)
+
+                Text(status)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+            }
+
+            ProgressView(value: progress)
+                .tint(Theme.Colors.move)
+                .frame(maxWidth: 240)
+        }
+        .padding(Theme.Spacing.xl)
+    }
+
+    private func submit() {
+        focusedField = nil
+        Task {
+            await store.signIn(email: email, password: password)
+        }
+    }
+}

@@ -36,9 +36,10 @@ COPY --from=builder /app/services/api/migrations ./services/api/migrations
 COPY --from=builder /app/tools/import-exercises/package.json ./tools/import-exercises/package.json
 COPY --from=builder /app/tools/import-exercises/dist ./tools/import-exercises/dist
 
-RUN chmod +x /app/tools/import-exercises/dist/index.js /app/services/api/dist/cli/create-admin.js \
+RUN chmod +x /app/tools/import-exercises/dist/index.js /app/services/api/dist/cli/create-admin.js /app/services/api/dist/cli/seed-dev.js \
   && ln -s /app/tools/import-exercises/dist/index.js /usr/local/bin/import-exercises \
   && ln -s /app/services/api/dist/cli/create-admin.js /usr/local/bin/create-admin \
+  && ln -s /app/services/api/dist/cli/seed-dev.js /usr/local/bin/seed-dev \
   && mkdir -p /data/media \
   && chown -R node:node /app /data/media
 

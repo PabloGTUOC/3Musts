@@ -2,28 +2,25 @@ import SwiftUI
 import ThreeMustsKit
 
 struct ContentView: View {
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(Must.allCases, id: \.self) { must in
-                        Text(must.rawValue.capitalized)
-                    }
-                } header: {
-                    Text("Daily Musts")
-                }
+    @Environment(AppStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
 
-                Section {
-                    NavigationLink("About") {
-                        AboutView()
-                    }
-                }
+    var body: some View {
+        Group {
+            switch store.authPhase {
+            case .signedOut, .bootstrapping:
+                SignInView()
+            case .ready:
+                TodayView()
             }
-            .navigationTitle("3Musts")
+        }
+        .onAppear {
+            store.onAppearOrForeground()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                store.onAppearOrForeground()
+            }
         }
     }
-}
-
-#Preview {
-    ContentView()
 }

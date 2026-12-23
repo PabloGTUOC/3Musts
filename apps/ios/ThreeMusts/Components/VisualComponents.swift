@@ -1,0 +1,288 @@
+import AVFoundation
+import SwiftUI
+import ThreeMustsKit
+import UIKit
+
+// MARK: - 3Musts Overlapping Circles Logo
+
+struct ThreeCirclesMark: View {
+    var size: CGFloat = 56
+    var isPulsing: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
+        let circleSize = size * 0.56
+        let offset = size * 0.20
+
+        ZStack {
+            Circle()
+                .fill(Theme.Colors.stretch.opacity(0.88))
+                .frame(width: circleSize, height: circleSize)
+                .offset(y: -offset)
+
+            Circle()
+                .fill(Theme.Colors.meditate.opacity(0.88))
+                .frame(width: circleSize, height: circleSize)
+                .offset(x: -offset * 0.92, y: offset * 0.68)
+
+            Circle()
+                .fill(Theme.Colors.move.opacity(0.88))
+                .frame(width: circleSize, height: circleSize)
+                .offset(x: offset * 0.92, y: offset * 0.68)
+        }
+        .frame(width: size, height: size)
+        .scaleEffect(isPulsing && !reduceMotion ? (pulse ? 1.08 : 0.94) : 1.0)
+        .opacity(isPulsing && !reduceMotion ? (pulse ? 1.0 : 0.82) : 1.0)
+        .onAppear {
+            guard isPulsing, !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        }
+        .onChange(of: isPulsing) { _, active in
+            guard active, !reduceMotion else {
+                pulse = false
+                return
+            }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        }
+    }
+}
+
+// MARK: - Single Progress Ring
+
+struct ProgressRingView: View {
+    var progress: Double
+    var color: Color
+    var lineWidth: CGFloat = 8
+    var trackOpacity: Double = 0.16
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(color.opacity(trackOpacity), lineWidth: lineWidth)
+
+            Circle()
+                .trim(from: 0, to: min(1.0, max(0.0, progress)))
+                .stroke(
+                    color,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .animation(Theme.Motion.ringAnimation(reduceMotion: reduceMotion), value: progress)
+        }
+    }
+}
+
+// MARK: - Day Hero Triple Concentric Rings
+
+struct TripleConcentricRingsView: View {
+    var stretchProgress: Double
+    var meditateProgress: Double
+    var moveProgress: Double
+    var mustsDone: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            // Subtle glow when all 3 are complete
+            if mustsDone == 3 {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Theme.Colors.move.opacity(0.22),
+                                Theme.Colors.meditate.opacity(0.10),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 20,
+                            endRadius: 96
+                        )
+                    )
+                    .frame(width: 184, height: 184)
+            }
+
+            // Outer: Stretch
+            ProgressRingView(
+                progress: stretchProgress,
+                color: Theme.Colors.stretch,
+                lineWidth: 11
+            )
+            .frame(width: 132, height: 132)
+
+            // Middle: Meditate
+            ProgressRingView(
+                progress: meditateProgress,
+                color: Theme.Colors.meditate,
+                lineWidth: 11
+            )
+            .frame(width: 102, height: 102)
+
+            // Inner: Move
+            ProgressRingView(
+                progress: moveProgress,
+                color: Theme.Colors.move,
+                lineWidth: 11
+            )
+            .frame(width: 72, height: 72)
+
+            VStack(spacing: 0) {
+                Text("\(mustsDone) of 3")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(Theme.Colors.primaryText)
+            }
+            .animation(Theme.Motion.ringAnimation(reduceMotion: reduceMotion), value: mustsDone)
+        }
+        .frame(width: 142, height: 142)
+    }
+}
+
+// MARK: - Cached Exercise Image
+
+struct CachedExerciseImage: View {
+    let relativePath: String?
+    var fallbackSymbol: String = "figure.strengthtraining.functional"
+    var accentColor: Color = Theme.Colors.move
+    var contentMode: ContentMode = .fill
+
+    @Environment(AppStore.self) private var store
+    @State private var uiImage: UIImage?
+
+    var body: some View {
+        Group {
+            if let uiImage {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .aspectRatio(contentMode: contentMode)
+            } else {
+                ZStack {
+                    accentColor.opacity(0.12)
+                    Image(systemName: fallbackSymbol)
+                        .font(.system(size: 24, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(accentColor)
+                }
+            }
+        }
+        .task(id: relativePath) {
+            await loadImage()
+        }
+    }
+
+    private func loadImage() async {
+        guard let relativePath else {
+            uiImage = nil
+            return
+        }
+        if let data = store.cachedImageData(for: relativePath), let img = UIImage(data: data) {
+            uiImage = img
+            return
+        }
+        let cache = MediaCache()
+        if let data = await cache.cachedImageData(for: relativePath), let img = UIImage(data: data) {
+            uiImage = img
+        } else {
+            uiImage = nil
+        }
+    }
+}
+
+// MARK: - Soft Meditation Chime & Haptics
+
+@MainActor
+final class SoftBellPlayer {
+    static let shared = SoftBellPlayer()
+    private var player: AVAudioPlayer?
+    private let wavData: Data
+
+    private init() {
+        self.wavData = Self.synthesizeSoftBellWAV()
+    }
+
+    func playChime() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            let p = try AVAudioPlayer(data: wavData)
+            p.volume = 0.35
+            p.prepareToPlay()
+            p.play()
+            self.player = p
+        } catch {
+            // Silently ignore in environments without audio output
+        }
+    }
+
+    private static func synthesizeSoftBellWAV() -> Data {
+        let sampleRate = 22050
+        let duration = 1.4
+        let count = Int(Double(sampleRate) * duration)
+        var samples = [Int16](repeating: 0, count: count)
+
+        let f1 = 528.0 // gentle warm C5-ish chime
+        let f2 = 1056.0
+        for i in 0..<count {
+            let t = Double(i) / Double(sampleRate)
+            let attack = min(1.0, t / 0.015)
+            let decay = exp(-3.2 * t)
+            let wave = 0.72 * sin(2.0 * .pi * f1 * t) + 0.28 * sin(2.0 * .pi * f2 * t) * exp(-2.0 * t)
+            let value = wave * attack * decay * 0.45
+            samples[i] = Int16(max(-1.0, min(1.0, value)) * Double(Int16.max))
+        }
+
+        var data = Data()
+        let byteRate = UInt32(sampleRate * 2)
+        let dataSize = UInt32(count * 2)
+        let chunkSize = UInt32(36) + dataSize
+
+        func appendUInt32(_ v: UInt32) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 4))
+        }
+        func appendUInt16(_ v: UInt16) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 2))
+        }
+
+        data.append(contentsOf: "RIFF".utf8)
+        appendUInt32(chunkSize)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        appendUInt32(16)
+        appendUInt16(1) // PCM
+        appendUInt16(1) // mono
+        appendUInt32(UInt32(sampleRate))
+        appendUInt32(byteRate)
+        appendUInt16(2) // block align
+        appendUInt16(16) // bits per sample
+        data.append(contentsOf: "data".utf8)
+        appendUInt32(dataSize)
+        samples.withUnsafeBufferPointer { buf in
+            data.append(UnsafeBufferPointer(start: UnsafeRawPointer(buf.baseAddress)?.assumingMemoryBound(to: UInt8.self), count: Int(dataSize)))
+        }
+        return data
+    }
+}
+
+@MainActor
+enum Haptics {
+    static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
+        let gen = UIImpactFeedbackGenerator(style: style)
+        gen.prepare()
+        gen.impactOccurred()
+    }
+
+    static func success() {
+        let gen = UINotificationFeedbackGenerator()
+        gen.prepare()
+        gen.notificationOccurred(.success)
+    }
+}

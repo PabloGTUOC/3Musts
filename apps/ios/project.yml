@@ -44,6 +44,11 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+      configs:
+        Debug:
+          INFOPLIST_FILE: ThreeMusts/Info-Debug.plist
+        Release:
+          INFOPLIST_FILE: ThreeMusts/Info.plist
     info:
       path: ThreeMusts/Info.plist
       properties:
@@ -133,12 +138,27 @@ targets:
     dependencies:
       - package: ThreeMustsKit
 
+  ThreeMustsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - ThreeMustsUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.opinasdeque.threemusts.uitests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: ThreeMusts
+
 schemes:
   ThreeMusts:
     build:
       targets:
         ThreeMusts: all
         ThreeMustsWidgets: all
+    test:
+      targets:
+        - ThreeMustsUITests
   ThreeMustsWatch:
     build:
       targets:

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "bin": {
-    "create-admin": "./dist/cli/create-admin.js"
+    "create-admin": "./dist/cli/create-admin.js",
+    "seed-dev": "./dist/cli/seed-dev.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

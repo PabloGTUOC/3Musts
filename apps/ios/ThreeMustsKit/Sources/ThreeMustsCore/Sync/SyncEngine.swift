@@ -1,0 +1,608 @@
+import Foundation
+import SwiftData
+import ThreeMustsAPI
+
+public struct SyncOutcome: Sendable, Equatable {
+    public var syncedCount: Int
+    public var pulledCount: Int
+    public var rejectedCount: Int
+    public var plansRefreshed: Bool
+    public var settingsRefreshed: Bool
+
+    public init(
+        syncedCount: Int = 0,
+        pulledCount: Int = 0,
+        rejectedCount: Int = 0,
+        plansRefreshed: Bool = false,
+        settingsRefreshed: Bool = false
+    ) {
+        self.syncedCount = syncedCount
+        self.pulledCount = pulledCount
+        self.rejectedCount = rejectedCount
+        self.plansRefreshed = plansRefreshed
+        self.settingsRefreshed = settingsRefreshed
+    }
+}
+
+/// Coordinates push/pull sync against `/v1/sync`, plan & catalogue refreshes, and media prefetching.
+public actor SyncEngine {
+    public static let deviceName = "iphone"
+
+    private let modelContainer: ModelContainer
+    private let transport: any ThreeMustsTransport
+    private let mediaCache: MediaCache
+    private var isSyncing = false
+
+    public init(
+        modelContainer: ModelContainer,
+        transport: any ThreeMustsTransport,
+        mediaCache: MediaCache = MediaCache()
+    ) {
+        self.modelContainer = modelContainer
+        self.transport = transport
+        self.mediaCache = mediaCache
+    }
+
+    /// Runs a full push+pull sync loop (`while has_more`). Safe to call concurrently; coalesces if busy.
+    public func sync(today: String) async throws -> SyncOutcome {
+        guard !isSyncing else { return SyncOutcome() }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        let context = ModelContext(modelContainer)
+        var outcome = SyncOutcome()
+        var firstPass = true
+        var keepLooping = true
+
+        while keepLooping {
+            let cursorRecord = try ensureCursorRecord(in: context)
+            let pending = firstPass ? try collectPendingChanges(in: context) : PendingChangesBatch.empty
+            firstPass = false
+
+            let response = try await transport.sync(cursor: cursorRecord.cursor, changes: pending.changes)
+            outcome.syncedCount += pending.changes.count
+            outcome.pulledCount += response.changes.count
+            outcome.rejectedCount += response.rejected.count
+
+            try applyPendingResult(
+                pending: pending,
+                rejected: response.rejected,
+                in: context
+            )
+            try applyServerChanges(response.changes, in: context)
+
+            cursorRecord.cursor = response.cursor
+
+            let remotePlansUpdated = response.plansUpdatedAt.map { isoString($0) }
+            let remoteSettingsUpdated = response.settingsUpdatedAt.map { isoString($0) }
+
+            let shouldRefreshPlans = remotePlansUpdated != nil && remotePlansUpdated != cursorRecord.plansUpdatedAtISO
+            let shouldRefreshSettings = remoteSettingsUpdated != nil && remoteSettingsUpdated != cursorRecord.settingsUpdatedAtISO
+
+            if shouldRefreshSettings {
+                if let settings = try? await transport.fetchSettings() {
+                    cursorRecord.breathHolds = settings.breathHolds
+                    cursorRecord.language = settings.language.rawValue
+                    cursorRecord.settingsUpdatedAtISO = remoteSettingsUpdated
+                    outcome.settingsRefreshed = true
+                }
+            }
+
+            if shouldRefreshPlans {
+                let toDate = DateCutoff.addDays(today, delta: 13)
+                if let plans = try? await transport.fetchPlans(from: today, to: toDate, today: today) {
+                    try upsertPlans(plans, in: context)
+                    cursorRecord.plansUpdatedAtISO = remotePlansUpdated
+                    outcome.plansRefreshed = true
+                }
+                _ = try? await refreshCatalogueAndMedia(in: context, progress: nil)
+            }
+
+            try context.save()
+            keepLooping = response.hasMore
+        }
+
+        return outcome
+    }
+
+    /// Initial bootstrap after sign-in: downloads 14 days of plans, settings, catalogue, and all exercise images.
+    public func bootstrap(
+        today: String,
+        onProgress: @escaping @Sendable (Double, String) -> Void
+    ) async throws {
+        let context = ModelContext(modelContainer)
+        let cursorRecord = try ensureCursorRecord(in: context)
+
+        onProgress(0.10, "Loading settings…")
+        if let settings = try? await transport.fetchSettings() {
+            cursorRecord.breathHolds = settings.breathHolds
+            cursorRecord.language = settings.language.rawValue
+            cursorRecord.settingsUpdatedAtISO = isoString(settings.updatedAt)
+        }
+
+        onProgress(0.25, "Downloading 14-day plan…")
+        let toDate = DateCutoff.addDays(today, delta: 13)
+        let plans = try await transport.fetchPlans(from: today, to: toDate, today: today)
+        try upsertPlans(plans, in: context)
+        if let latest = plans.map(\.updatedAt).max() {
+            cursorRecord.plansUpdatedAtISO = isoString(latest)
+        }
+        try context.save()
+
+        onProgress(0.45, "Downloading exercise catalogue…")
+        _ = try await refreshCatalogueAndMedia(in: context) { fraction in
+            let scaled = 0.50 + fraction * 0.45
+            onProgress(scaled, "Caching exercise illustrations…")
+        }
+
+        onProgress(0.96, "Syncing history…")
+        _ = try? await sync(today: today)
+        onProgress(1.0, "Ready")
+    }
+
+    public func refreshCatalogueAndMedia(
+        in context: ModelContext? = nil,
+        progress: (@Sendable (Double) -> Void)?
+    ) async throws -> CataloguePayload? {
+        let ctx = context ?? ModelContext(modelContainer)
+        let existingCache = try ctx.fetch(FetchDescriptor<CatalogueCacheRecord>()).first
+        let fetched = try await transport.fetchCatalogue(ifNoneMatch: existingCache?.etag)
+
+        let payload: CataloguePayload
+        if let fetched {
+            if let existingCache {
+                existingCache.jsonData = fetched.data
+                existingCache.etag = fetched.etag ?? ""
+                existingCache.updatedAt = Date()
+            } else {
+                ctx.insert(CatalogueCacheRecord(
+                    key: "default",
+                    jsonData: fetched.data,
+                    etag: fetched.etag ?? ""
+                ))
+            }
+            try ctx.save()
+            payload = fetched.payload
+        } else if let existingCache {
+            payload = try JSONDecoder().decode(CataloguePayload.self, from: existingCache.jsonData)
+        } else {
+            return nil
+        }
+
+        let allImagePaths = Array(Set(payload.exercises.flatMap(\.images))).sorted()
+        if !allImagePaths.isEmpty {
+            for (idx, path) in allImagePaths.enumerated() {
+                if await !mediaCache.hasCachedImage(for: path) {
+                    if let data = try? await transport.downloadMedia(relativePath: path) {
+                        try? await mediaCache.store(data, for: path)
+                    }
+                }
+                progress?(Double(idx + 1) / Double(allImagePaths.count))
+            }
+        } else {
+            progress?(1.0)
+        }
+
+        return payload
+    }
+
+    // MARK: - Pending Event Collection & Application
+
+    private struct PendingChangesBatch {
+        var changes: [Components.Schemas.SyncChange]
+        var createdRepIDs: [UUID]
+        var deletedRepIDs: [UUID]
+        var createdStretchIDs: [UUID]
+        var deletedStretchIDs: [UUID]
+        var createdMeditationIDs: [UUID]
+        var deletedMeditationIDs: [UUID]
+
+        static let empty = PendingChangesBatch(
+            changes: [],
+            createdRepIDs: [],
+            deletedRepIDs: [],
+            createdStretchIDs: [],
+            deletedStretchIDs: [],
+            createdMeditationIDs: [],
+            deletedMeditationIDs: []
+        )
+    }
+
+    private func collectPendingChanges(in context: ModelContext) throws -> PendingChangesBatch {
+        var batch = PendingChangesBatch.empty
+
+        let pendingStatus = SyncState.pending.rawValue
+
+        // 1. Rep entries (created pending, then deletes pending)
+        let repCreates = try context.fetch(FetchDescriptor<RepEntryRecord>(
+            predicate: #Predicate { $0.syncStateRaw == pendingStatus },
+            sortBy: [SortDescriptor(\.occurredAt)]
+        ))
+        for row in repCreates {
+            let block = Components.Schemas.Block(rawValue: row.blockRaw) ?? .legs
+            batch.changes.append(.RepEntryChange(.init(
+                _type: .repEntry,
+                id: row.id.uuidString.lowercased(),
+                localDate: row.localDate,
+                timezone: row.timezone,
+                block: block,
+                exerciseId: row.exerciseId,
+                reps: row.reps,
+                occurredAt: row.occurredAt,
+                device: row.device
+            )))
+            batch.createdRepIDs.append(row.id)
+        }
+
+        // 2. Stretch sessions
+        let stretchCreates = try context.fetch(FetchDescriptor<StretchSessionRecord>(
+            predicate: #Predicate { $0.syncStateRaw == pendingStatus },
+            sortBy: [SortDescriptor(\.occurredAt)]
+        ))
+        for row in stretchCreates {
+            let setName = Components.Schemas.StretchSetName(rawValue: row.setName) ?? .a
+            batch.changes.append(.StretchSessionChange(.init(
+                _type: .stretchSession,
+                id: row.id.uuidString.lowercased(),
+                localDate: row.localDate,
+                timezone: row.timezone,
+                set: setName,
+                activeSeconds: row.activeSeconds,
+                startedAt: row.startedAt,
+                endedAt: row.endedAt,
+                occurredAt: row.occurredAt,
+                device: row.device
+            )))
+            batch.createdStretchIDs.append(row.id)
+        }
+
+        // 3. Meditation sessions
+        let medCreates = try context.fetch(FetchDescriptor<MeditationSessionRecord>(
+            predicate: #Predicate { $0.syncStateRaw == pendingStatus },
+            sortBy: [SortDescriptor(\.occurredAt)]
+        ))
+        for row in medCreates {
+            let practice = Components.Schemas.MeditationPractice(rawValue: row.practiceRaw) ?? .breathObservation
+            batch.changes.append(.MeditationSessionChange(.init(
+                _type: .meditationSession,
+                id: row.id.uuidString.lowercased(),
+                localDate: row.localDate,
+                timezone: row.timezone,
+                practice: practice,
+                seconds: row.seconds,
+                startedAt: row.startedAt,
+                endedAt: row.endedAt,
+                occurredAt: row.occurredAt,
+                device: row.device
+            )))
+            batch.createdMeditationIDs.append(row.id)
+        }
+
+        // 4. Pending deletes
+        let repDeletes = try context.fetch(FetchDescriptor<RepEntryRecord>(
+            predicate: #Predicate { $0.deleteSyncStateRaw == pendingStatus }
+        ))
+        for row in repDeletes {
+            batch.changes.append(.DeleteChange(.init(
+                _type: .delete,
+                targetType: .repEntry,
+                id: row.id.uuidString.lowercased(),
+                occurredAt: row.deletedAt ?? Date()
+            )))
+            batch.deletedRepIDs.append(row.id)
+        }
+
+        let stretchDeletes = try context.fetch(FetchDescriptor<StretchSessionRecord>(
+            predicate: #Predicate { $0.deleteSyncStateRaw == pendingStatus }
+        ))
+        for row in stretchDeletes {
+            batch.changes.append(.DeleteChange(.init(
+                _type: .delete,
+                targetType: .stretchSession,
+                id: row.id.uuidString.lowercased(),
+                occurredAt: row.deletedAt ?? Date()
+            )))
+            batch.deletedStretchIDs.append(row.id)
+        }
+
+        let medDeletes = try context.fetch(FetchDescriptor<MeditationSessionRecord>(
+            predicate: #Predicate { $0.deleteSyncStateRaw == pendingStatus }
+        ))
+        for row in medDeletes {
+            batch.changes.append(.DeleteChange(.init(
+                _type: .delete,
+                targetType: .meditationSession,
+                id: row.id.uuidString.lowercased(),
+                occurredAt: row.deletedAt ?? Date()
+            )))
+            batch.deletedMeditationIDs.append(row.id)
+        }
+
+        return batch
+    }
+
+    private func applyPendingResult(
+        pending: PendingChangesBatch,
+        rejected: [Components.Schemas.SyncRejectedItem],
+        in context: ModelContext
+    ) throws {
+        var rejectedById: [String: Components.Schemas.SyncRejectedItem] = [:]
+        for item in rejected {
+            rejectedById[item.id.lowercased()] = item
+            if let uuid = UUID(uuidString: item.id) {
+                let existing = try context.fetch(FetchDescriptor<RejectedEventBannerRecord>(
+                    predicate: #Predicate { $0.eventId == uuid }
+                )).first
+                if existing == nil {
+                    context.insert(RejectedEventBannerRecord(
+                        eventId: uuid,
+                        reason: item.reason.rawValue,
+                        detail: item.detail
+                    ))
+                }
+            }
+        }
+
+        for id in pending.createdRepIDs {
+            if let row = try fetchRep(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.syncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.syncState = .synced
+                }
+            }
+        }
+        for id in pending.deletedRepIDs {
+            if let row = try fetchRep(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.deleteSyncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.deleteSyncState = .synced
+                }
+            }
+        }
+
+        for id in pending.createdStretchIDs {
+            if let row = try fetchStretch(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.syncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.syncState = .synced
+                }
+            }
+        }
+        for id in pending.deletedStretchIDs {
+            if let row = try fetchStretch(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.deleteSyncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.deleteSyncState = .synced
+                }
+            }
+        }
+
+        for id in pending.createdMeditationIDs {
+            if let row = try fetchMeditation(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.syncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.syncState = .synced
+                }
+            }
+        }
+        for id in pending.deletedMeditationIDs {
+            if let row = try fetchMeditation(id: id, in: context) {
+                if let rej = rejectedById[id.uuidString.lowercased()] {
+                    row.deleteSyncState = .rejected
+                    row.rejectReason = rej.reason.rawValue
+                } else {
+                    row.deleteSyncState = .synced
+                }
+            }
+        }
+    }
+
+    private func applyServerChanges(_ changes: [Components.Schemas.SyncServerChange], in context: ModelContext) throws {
+        for item in changes {
+            guard let uuid = UUID(uuidString: item.id) else { continue }
+            switch item._type {
+            case .repEntry:
+                guard let localDate = item.localDate,
+                      let timezone = item.timezone,
+                      let blockRaw = item.block?.rawValue,
+                      let exerciseId = item.exerciseId,
+                      let reps = item.reps,
+                      let occurredAt = item.occurredAt,
+                      let device = item.device else { continue }
+
+                if let existing = try fetchRep(id: uuid, in: context) {
+                    existing.deletedAt = item.deletedAt ?? existing.deletedAt
+                    existing.syncState = .synced
+                    existing.seq = item.seq
+                    if item.deletedAt != nil {
+                        existing.deleteSyncState = .synced
+                    }
+                } else {
+                    let record = RepEntryRecord(
+                        id: uuid,
+                        localDate: localDate,
+                        timezone: timezone,
+                        block: Block(rawValue: blockRaw) ?? .legs,
+                        exerciseId: exerciseId,
+                        reps: reps,
+                        occurredAt: occurredAt,
+                        device: device,
+                        deletedAt: item.deletedAt,
+                        syncState: .synced,
+                        deleteSyncState: item.deletedAt != nil ? .synced : nil,
+                        seq: item.seq
+                    )
+                    context.insert(record)
+                }
+
+            case .stretchSession:
+                guard let localDate = item.localDate,
+                      let timezone = item.timezone,
+                      let setName = item.set?.rawValue,
+                      let activeSeconds = item.activeSeconds,
+                      let startedAt = item.startedAt,
+                      let endedAt = item.endedAt,
+                      let occurredAt = item.occurredAt,
+                      let device = item.device else { continue }
+
+                if let existing = try fetchStretch(id: uuid, in: context) {
+                    existing.deletedAt = item.deletedAt ?? existing.deletedAt
+                    existing.syncState = .synced
+                    existing.seq = item.seq
+                    if item.deletedAt != nil {
+                        existing.deleteSyncState = .synced
+                    }
+                } else {
+                    let record = StretchSessionRecord(
+                        id: uuid,
+                        localDate: localDate,
+                        timezone: timezone,
+                        setName: setName,
+                        activeSeconds: activeSeconds,
+                        startedAt: startedAt,
+                        endedAt: endedAt,
+                        occurredAt: occurredAt,
+                        device: device,
+                        deletedAt: item.deletedAt,
+                        syncState: .synced,
+                        deleteSyncState: item.deletedAt != nil ? .synced : nil,
+                        seq: item.seq
+                    )
+                    context.insert(record)
+                }
+
+            case .meditationSession:
+                guard let localDate = item.localDate,
+                      let timezone = item.timezone,
+                      let practiceRaw = item.practice?.rawValue,
+                      let seconds = item.seconds,
+                      let startedAt = item.startedAt,
+                      let endedAt = item.endedAt,
+                      let occurredAt = item.occurredAt,
+                      let device = item.device else { continue }
+
+                if let existing = try fetchMeditation(id: uuid, in: context) {
+                    existing.deletedAt = item.deletedAt ?? existing.deletedAt
+                    existing.syncState = .synced
+                    existing.seq = item.seq
+                    if item.deletedAt != nil {
+                        existing.deleteSyncState = .synced
+                    }
+                } else {
+                    let record = MeditationSessionRecord(
+                        id: uuid,
+                        localDate: localDate,
+                        timezone: timezone,
+                        practice: MeditationPracticeKind(rawValue: practiceRaw) ?? .breathObservation,
+                        seconds: seconds,
+                        startedAt: startedAt,
+                        endedAt: endedAt,
+                        occurredAt: occurredAt,
+                        device: device,
+                        deletedAt: item.deletedAt,
+                        syncState: .synced,
+                        deleteSyncState: item.deletedAt != nil ? .synced : nil,
+                        seq: item.seq
+                    )
+                    context.insert(record)
+                }
+
+            case .delete:
+                guard let targetType = item.targetType else { continue }
+                let deletedTime = item.deletedAt ?? item.occurredAt ?? Date()
+                switch targetType {
+                case .repEntry:
+                    if let existing = try fetchRep(id: uuid, in: context) {
+                        existing.deletedAt = deletedTime
+                        existing.deleteSyncState = .synced
+                    }
+                case .stretchSession:
+                    if let existing = try fetchStretch(id: uuid, in: context) {
+                        existing.deletedAt = deletedTime
+                        existing.deleteSyncState = .synced
+                    }
+                case .meditationSession:
+                    if let existing = try fetchMeditation(id: uuid, in: context) {
+                        existing.deletedAt = deletedTime
+                        existing.deleteSyncState = .synced
+                    }
+                }
+            }
+        }
+    }
+
+    private func upsertPlans(_ plans: [Components.Schemas.DailyPlan], in context: ModelContext) throws {
+        for plan in plans {
+            let date = plan.localDate
+            let existing = try context.fetch(FetchDescriptor<CachedPlanRecord>(
+                predicate: #Predicate { $0.localDate == date }
+            )).first
+            if let existing {
+                existing.stretchSet = plan.stretchSet.rawValue
+                existing.legsExerciseId = plan.legsExerciseId
+                existing.coreExerciseId = plan.coreExerciseId
+                existing.upperExerciseId = plan.upperExerciseId
+                existing.stretchTargetSeconds = plan.stretchTargetSeconds
+                existing.meditateTargetSeconds = plan.meditateTargetSeconds
+                existing.moveTargetReps = plan.moveTargetReps
+                existing.legsSwapped = plan.swapped.legs
+                existing.coreSwapped = plan.swapped.core
+                existing.upperSwapped = plan.swapped.upper
+                existing.updatedAt = plan.updatedAt
+            } else {
+                context.insert(CachedPlanRecord(
+                    localDate: plan.localDate,
+                    stretchSet: plan.stretchSet.rawValue,
+                    legsExerciseId: plan.legsExerciseId,
+                    coreExerciseId: plan.coreExerciseId,
+                    upperExerciseId: plan.upperExerciseId,
+                    stretchTargetSeconds: plan.stretchTargetSeconds,
+                    meditateTargetSeconds: plan.meditateTargetSeconds,
+                    moveTargetReps: plan.moveTargetReps,
+                    legsSwapped: plan.swapped.legs,
+                    coreSwapped: plan.swapped.core,
+                    upperSwapped: plan.swapped.upper,
+                    updatedAt: plan.updatedAt
+                ))
+            }
+        }
+    }
+
+    private func ensureCursorRecord(in context: ModelContext) throws -> SyncCursorRecord {
+        if let existing = try context.fetch(FetchDescriptor<SyncCursorRecord>()).first {
+            return existing
+        }
+        let created = SyncCursorRecord()
+        context.insert(created)
+        try context.save()
+        return created
+    }
+
+    private func fetchRep(id: UUID, in context: ModelContext) throws -> RepEntryRecord? {
+        try context.fetch(FetchDescriptor<RepEntryRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private func fetchStretch(id: UUID, in context: ModelContext) throws -> StretchSessionRecord? {
+        try context.fetch(FetchDescriptor<StretchSessionRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private func fetchMeditation(id: UUID, in context: ModelContext) throws -> MeditationSessionRecord? {
+        try context.fetch(FetchDescriptor<MeditationSessionRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private func isoString(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
+}
