@@ -1,0 +1,230 @@
+{
+  "legs": [
+    {
+      "id": "bodyweight-squat",
+      "source": "repdb",
+      "load": "M",
+      "standing": true,
+      "unilateral": false,
+      "equipment": []
+    },
+    {
+      "id": "squat-pulse",
+      "source": "repdb",
+      "load": "M",
+      "standing": true,
+      "unilateral": false,
+      "equipment": []
+    },
+    {
+      "id": "bodyweight-reverse-lunge",
+      "source": "repdb",
+      "load": "H",
+      "standing": true,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "side-lunge",
+      "source": "repdb",
+      "load": "H",
+      "standing": true,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "split-squat",
+      "source": "repdb",
+      "load": "H",
+      "standing": true,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "single-leg-glute-bridge",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "glute-bridge",
+      "source": "repdb",
+      "load": "L",
+      "standing": false,
+      "unilateral": false,
+      "equipment": []
+    },
+    {
+      "id": "standing-hip-abduction",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "fire-hydrant",
+      "source": "repdb",
+      "load": "L",
+      "standing": false,
+      "unilateral": true,
+      "equipment": []
+    },
+    {
+      "id": "glute-kickback",
+      "source": "repdb",
+      "load": "L",
+      "standing": false,
+      "unilateral": true,
+      "equipment": []
+    }
+  ],
+  "core": [
+    {
+      "id": "dead-bug",
+      "source": "repdb",
+      "load": "M",
+      "standing": false,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "bicycle-crunch",
+      "source": "repdb",
+      "load": "M",
+      "standing": false,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "heel-touches",
+      "source": "repdb",
+      "load": "L",
+      "standing": false,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "torso-twists",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "reverse-crunches",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "plank-knee-tuck",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "emphasis": "core",
+      "equipment": []
+    },
+    {
+      "id": "bird-dog",
+      "source": "repdb",
+      "load": "L",
+      "standing": false,
+      "emphasis": "back",
+      "equipment": []
+    },
+    {
+      "id": "superman",
+      "source": "repdb",
+      "load": "M",
+      "standing": false,
+      "emphasis": "back",
+      "equipment": []
+    },
+    {
+      "id": "bodyweight-good-morning",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "emphasis": "back",
+      "equipment": []
+    }
+  ],
+  "upper": [
+    {
+      "id": "push-up",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "equipment": []
+    },
+    {
+      "id": "wide-grip-push-ups",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "equipment": []
+    },
+    {
+      "id": "close-grip-push-ups",
+      "source": "repdb",
+      "load": "H",
+      "standing": false,
+      "equipment": []
+    },
+    {
+      "id": "knee-push-ups",
+      "source": "repdb",
+      "load": "M",
+      "standing": false,
+      "equipment": []
+    },
+    {
+      "id": "incline-push-ups",
+      "source": "repdb",
+      "load": "M",
+      "standing": true,
+      "equipment": []
+    },
+    {
+      "id": "crab-dips",
+      "source": "repdb",
+      "load": "M",
+      "standing": false,
+      "equipment": []
+    },
+    {
+      "id": "wall-push-ups",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "equipment": []
+    },
+    {
+      "id": "bodyweight-lateral-raise",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "equipment": []
+    },
+    {
+      "id": "bodyweight-overhead-press",
+      "source": "repdb",
+      "load": "L",
+      "standing": true,
+      "equipment": []
+    },
+    {
+      "id": "Arm_Circles",
+      "source": "fedb",
+      "load": "L",
+      "standing": true,
+      "equipment": []
+    }
+  ]
+}

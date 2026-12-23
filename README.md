@@ -52,7 +52,7 @@ Store this as per-user schedule rows, not constants, so family members can have 
 ### Days and streaks
 
 - The device sets `local_date` and `timezone` when something is logged. The server never recalculates them.
-- **[default]** Yesterday can be completed or corrected until 12:00 today. After that it is locked.
+- A day can only be completed or corrected on that same calendar day. It locks at midnight local time (owner decision, 2026-12-23).
 - Today never breaks a streak while it is still in progress.
 - Track the overall streak and one streak for each must.
 - Each day stores its own targets, so changing a goal never rewrites history.
@@ -342,7 +342,7 @@ Day completion and streaks are calculated on the server from these tables. Clien
 
 - Types are `rep_entry`, `stretch_session`, `meditation_session` and `delete`. Blocks are `legs`, `core` and `upper`.
 - Clients keep an event in their outbox until the server accepts or rejects it, and show rejected events to the user.
-- The 12:00 cut-off is checked against `occurred_at` for new logs. A log made on time but synced days later is still accepted. For a correction, it is checked against the time of the correction, sent as `occurred_at` on the event.
+- The midnight cut-off is checked against `occurred_at` for new logs: a log is accepted only if `occurred_at` falls on its own `local_date` in its `timezone`. A log made on time but synced days later is still accepted. For a correction, it is checked against the time of the correction, sent as `occurred_at` on the event.
 
 `seq` is the sync cursor. Assign it inside a transaction that holds a per-user lock, so a slow write cannot be skipped by a client that already moved past it.
 
@@ -460,7 +460,7 @@ Do not start any web work before M3 is accepted. Until M6, install on the owner'
 - Streaks across midnight, daylight-saving changes and travel between time zones.
 - Simultaneous logging on two devices.
 - Swap after some reps are already logged.
-- Correction before and after the 12:00 cut-off.
+- Correction before and after the midnight cut-off.
 - Both stretch sets add up to exactly 600 seconds, including transitions.
 
 ### Needed from the owner
@@ -485,3 +485,27 @@ Android, social features, leaderboards, calorie estimates, automatic rep countin
 
 - Exercise data by [RepDB](https://repdb.co)
 - Additional exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
+
+## Development
+
+Start PostgreSQL and the API in development mode:
+
+```bash
+cd deploy
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+curl http://localhost:8088/healthz
+```
+
+Import the exercise catalogue, stretch sets, meditations, and images into the database and media volume:
+
+```bash
+cd deploy
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm 3musts-api import-exercises
+```
+
+Generate the Xcode project (`apps/ios/ThreeMusts.xcodeproj` is gitignored):
+
+```bash
+cd apps/ios
+xcodegen
+```

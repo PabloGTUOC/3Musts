@@ -1,0 +1,34 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Node / TypeScript
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Cache & generated media
+.cache/
+media/
+
+# Database dumps
+*.dump
+*.sql.gz
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcodeproj/
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+
+# OS / editor
+.DS_Store
+*.log
+
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved

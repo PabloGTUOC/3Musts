@@ -1,0 +1,1272 @@
+openapi: 3.1.0
+info:
+  title: 3Musts API
+  version: 0.1.0
+  description: Backend API for 3Musts (Stretch, Meditate, Move).
+  license:
+    name: Proprietary
+
+servers:
+  - url: http://localhost:8088
+    description: Local development
+  - url: https://3musts.opinasdeque.es
+    description: Production
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: System
+  - name: Auth
+  - name: Invites
+  - name: Profile
+  - name: Plans
+  - name: Sync
+  - name: Catalogue
+  - name: Media
+  - name: Stats
+  - name: Export
+
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      operationId: getHealthz
+      summary: Health check including database connectivity
+      security: []
+      responses:
+        "200":
+          description: Service and database are healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Authenticate with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated session tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate refresh token and issue new access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Refreshed session tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid or revoked refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke current refresh session
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: Session revoked
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/auth/device-token:
+    post:
+      tags: [Auth]
+      operationId: createDeviceToken
+      summary: Request a separate revocable session token for the Apple Watch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceTokenRequest"
+      responses:
+        "201":
+          description: Revocable device session tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/invites:
+    post:
+      tags: [Invites]
+      operationId: createInvite
+      summary: Admin creates an invite for a family member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInviteRequest"
+      responses:
+        "201":
+          description: Invite created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteResponse"
+        "403":
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/invites/{code}/accept:
+    post:
+      tags: [Invites]
+      operationId: acceptInvite
+      summary: Accept a family invite and set initial credentials
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Invite code
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptInviteRequest"
+      responses:
+        "201":
+          description: Account activated and session issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "404":
+          description: Invite not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/me/settings:
+    get:
+      tags: [Profile]
+      operationId: getMySettings
+      summary: Get current user settings
+      responses:
+        "200":
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    patch:
+      tags: [Profile]
+      operationId: updateMySettings
+      summary: Update current user settings (last-write-wins)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSettingsPatch"
+      responses:
+        "200":
+          description: Updated user settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/me/goals:
+    get:
+      tags: [Profile]
+      operationId: getMyGoals
+      summary: Get current user's goal schedule
+      responses:
+        "200":
+          description: Goal schedule rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalScheduleResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    put:
+      tags: [Profile]
+      operationId: putMyGoals
+      summary: Replace current user's goal schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalScheduleUpdateRequest"
+      responses:
+        "200":
+          description: Updated goal schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalScheduleResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/media/{path}:
+    get:
+      tags: [Media]
+      operationId: getMedia
+      summary: Fetch an exercise image (signed-in users only)
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: Media-relative image path (e.g. repdb/push-up/main.webp)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exercise image binary
+          headers:
+            Cache-Control:
+              description: Long-lived immutable cache header
+              schema:
+                type: string
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Media not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/sync:
+    post:
+      tags: [Sync]
+      operationId: syncEvents
+      summary: Push local append-only events and pull changes since cursor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncRequest"
+      responses:
+        "200":
+          description: Sync cursor, remote changes, and any rejected local events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/plans:
+    get:
+      tags: [Plans]
+      operationId: getPlans
+      summary: Get daily plans for a date range
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inclusive start date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Inclusive end date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: List of daily plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyPlansResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/plans/{date}/swap:
+    post:
+      tags: [Plans]
+      operationId: swapPlanExercise
+      summary: Swap an exercise for a given block on a daily plan
+      parameters:
+        - name: date
+          in: path
+          required: true
+          description: Local date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwapRequest"
+      responses:
+        "200":
+          description: Updated daily plan and regenerated upcoming unstarted plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwapResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/catalogue:
+    get:
+      tags: [Catalogue]
+      operationId: getCatalogue
+      summary: Get exercises, pools, stretch sets, and meditations
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from a previous catalogue fetch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Full catalogue payload
+          headers:
+            ETag:
+              description: Content hash ETag for caching
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogueResponse"
+        "304":
+          description: Catalogue unchanged
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/overview:
+    get:
+      tags: [Stats]
+      operationId: getStatsOverview
+      summary: Get current and best streaks, today summary, and week comparison
+      responses:
+        "200":
+          description: Overview statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsOverviewResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/heatmap:
+    get:
+      tags: [Stats]
+      operationId: getStatsHeatmap
+      summary: Get daily completion counts (0..3) for a year heatmap
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Calendar year (defaults to current year)
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Heatmap days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsHeatmapResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/consistency:
+    get:
+      tags: [Stats]
+      operationId: getStatsConsistency
+      summary: Get completion rates per must by week, month, and weekday
+      responses:
+        "200":
+          description: Consistency breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsConsistencyResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/reps:
+    get:
+      tags: [Stats]
+      operationId: getStatsReps
+      summary: Get rep analytics (weekly volume, top exercises, chunk sizes, time of day)
+      responses:
+        "200":
+          description: Rep statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsRepsResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/meditation:
+    get:
+      tags: [Stats]
+      operationId: getStatsMeditation
+      summary: Get meditation minutes against target and practice mix
+      responses:
+        "200":
+          description: Meditation statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsMeditationResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/stretch:
+    get:
+      tags: [Stats]
+      operationId: getStatsStretch
+      summary: Get stretch minutes and set history
+      responses:
+        "200":
+          description: Stretch statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsStretchResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/records:
+    get:
+      tags: [Stats]
+      operationId: getStatsRecords
+      summary: Get personal records (longest streak, biggest day, totals)
+      responses:
+        "200":
+          description: Personal records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsRecordsResponse"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+  /v1/export:
+    get:
+      tags: [Export]
+      operationId: exportMyData
+      summary: Export all user data as JSON or CSV
+      parameters:
+        - name: format
+          in: query
+          required: false
+          description: Export format
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        "200":
+          description: User data export
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            text/csv:
+              schema:
+                type: string
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    NotImplemented:
+      description: Endpoint not implemented yet
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: not_implemented
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [ok, error]
+        db:
+          type: string
+          enum: [ok, error]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    Must:
+      type: string
+      enum: [stretch, meditate, move]
+
+    Block:
+      type: string
+      enum: [legs, core, upper]
+
+    LoadRating:
+      type: string
+      enum: [H, M, L]
+
+    StretchSetName:
+      type: string
+      enum: [A, B]
+
+    MeditationPractice:
+      type: string
+      enum: [breath_observation, body_scan, breath_counting]
+
+    SyncEventType:
+      type: string
+      enum: [rep_entry, stretch_session, meditation_session, delete]
+
+    SyncTargetType:
+      type: string
+      enum: [rep_entry, stretch_session, meditation_session]
+
+    RejectedReason:
+      type: string
+      enum: [day_locked, invalid, not_found]
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        device_name:
+          type: string
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+
+    LogoutRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+
+    DeviceTokenRequest:
+      type: object
+      required: [device_name]
+      properties:
+        device_name:
+          type: string
+
+    UserSummary:
+      type: object
+      required: [id, name, email, role, timezone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+        timezone:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [access_token, refresh_token, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+        user:
+          $ref: "#/components/schemas/UserSummary"
+
+    CreateInviteRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+          default: member
+
+    InviteResponse:
+      type: object
+      required: [code, email, role, expires_at]
+      properties:
+        code:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+        expires_at:
+          type: string
+          format: date-time
+
+    AcceptInviteRequest:
+      type: object
+      required: [name, password, timezone]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 8
+        timezone:
+          type: string
+        device_name:
+          type: string
+
+    WorkHours:
+      type: object
+      required: [days, start, end]
+      properties:
+        days:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        start:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        end:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+
+    UserSettings:
+      type: object
+      required: [work_hours, nudge_interval, equipment, breath_holds, language]
+      properties:
+        work_hours:
+          $ref: "#/components/schemas/WorkHours"
+        nudge_interval:
+          type: integer
+          minimum: 15
+        equipment:
+          type: array
+          items:
+            type: string
+        breath_holds:
+          type: boolean
+        language:
+          type: string
+          enum: [en, de, es]
+
+    UserSettingsPatch:
+      type: object
+      properties:
+        work_hours:
+          $ref: "#/components/schemas/WorkHours"
+        nudge_interval:
+          type: integer
+          minimum: 15
+        equipment:
+          type: array
+          items:
+            type: string
+        breath_holds:
+          type: boolean
+        language:
+          type: string
+          enum: [en, de, es]
+
+    GoalScheduleItem:
+      type: object
+      required: [must, valid_from, target]
+      properties:
+        must:
+          $ref: "#/components/schemas/Must"
+        valid_from:
+          type: string
+          format: date
+        target:
+          type: integer
+          minimum: 1
+
+    GoalScheduleResponse:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalScheduleItem"
+
+    GoalScheduleUpdateRequest:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalScheduleItem"
+
+    RepEntryChange:
+      type: object
+      required:
+        - type
+        - id
+        - local_date
+        - timezone
+        - block
+        - exercise_id
+        - reps
+        - occurred_at
+        - device
+      properties:
+        type:
+          type: string
+          const: rep_entry
+        id:
+          type: string
+          format: uuid
+        local_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        block:
+          $ref: "#/components/schemas/Block"
+        exercise_id:
+          type: string
+        reps:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+        device:
+          type: string
+
+    StretchSessionChange:
+      type: object
+      required:
+        - type
+        - id
+        - local_date
+        - timezone
+        - set
+        - active_seconds
+        - started_at
+        - ended_at
+        - occurred_at
+        - device
+      properties:
+        type:
+          type: string
+          const: stretch_session
+        id:
+          type: string
+          format: uuid
+        local_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        set:
+          $ref: "#/components/schemas/StretchSetName"
+        active_seconds:
+          type: integer
+          minimum: 0
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        occurred_at:
+          type: string
+          format: date-time
+        device:
+          type: string
+
+    MeditationSessionChange:
+      type: object
+      required:
+        - type
+        - id
+        - local_date
+        - timezone
+        - practice
+        - seconds
+        - started_at
+        - ended_at
+        - occurred_at
+        - device
+      properties:
+        type:
+          type: string
+          const: meditation_session
+        id:
+          type: string
+          format: uuid
+        local_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        practice:
+          $ref: "#/components/schemas/MeditationPractice"
+        seconds:
+          type: integer
+          minimum: 0
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        occurred_at:
+          type: string
+          format: date-time
+        device:
+          type: string
+
+    DeleteChange:
+      type: object
+      required: [type, target_type, id, occurred_at]
+      properties:
+        type:
+          type: string
+          const: delete
+        target_type:
+          $ref: "#/components/schemas/SyncTargetType"
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+
+    SyncChange:
+      oneOf:
+        - $ref: "#/components/schemas/RepEntryChange"
+        - $ref: "#/components/schemas/StretchSessionChange"
+        - $ref: "#/components/schemas/MeditationSessionChange"
+        - $ref: "#/components/schemas/DeleteChange"
+
+    SyncServerChange:
+      type: object
+      required: [seq, type, id]
+      properties:
+        seq:
+          type: integer
+        type:
+          $ref: "#/components/schemas/SyncEventType"
+        id:
+          type: string
+          format: uuid
+        target_type:
+          $ref: "#/components/schemas/SyncTargetType"
+        local_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        block:
+          $ref: "#/components/schemas/Block"
+        exercise_id:
+          type: string
+        reps:
+          type: integer
+        set:
+          $ref: "#/components/schemas/StretchSetName"
+        active_seconds:
+          type: integer
+        practice:
+          $ref: "#/components/schemas/MeditationPractice"
+        seconds:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        occurred_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+        device:
+          type: string
+
+    SyncRejectedItem:
+      type: object
+      required: [id, reason]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reason:
+          $ref: "#/components/schemas/RejectedReason"
+        detail:
+          type: string
+
+    SyncRequest:
+      type: object
+      required: [cursor, changes]
+      properties:
+        cursor:
+          type: integer
+          minimum: 0
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncChange"
+
+    SyncResponse:
+      type: object
+      required: [cursor, changes, has_more, rejected]
+      properties:
+        cursor:
+          type: integer
+          minimum: 0
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncServerChange"
+        has_more:
+          type: boolean
+        rejected:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncRejectedItem"
+
+    DailyPlan:
+      type: object
+      required:
+        - local_date
+        - stretch_set
+        - legs_exercise_id
+        - core_exercise_id
+        - upper_exercise_id
+        - stretch_target_seconds
+        - meditate_target_seconds
+        - move_target_reps
+      properties:
+        local_date:
+          type: string
+          format: date
+        stretch_set:
+          $ref: "#/components/schemas/StretchSetName"
+        legs_exercise_id:
+          type: string
+        core_exercise_id:
+          type: string
+        upper_exercise_id:
+          type: string
+        stretch_target_seconds:
+          type: integer
+        meditate_target_seconds:
+          type: integer
+        move_target_reps:
+          type: integer
+
+    DailyPlansResponse:
+      type: object
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyPlan"
+
+    SwapRequest:
+      type: object
+      required: [block]
+      properties:
+        block:
+          $ref: "#/components/schemas/Block"
+        exercise_id:
+          type: string
+        standing_only:
+          type: boolean
+          default: false
+
+    SwapResponse:
+      type: object
+      required: [plan, alternatives, updated_plans]
+      properties:
+        plan:
+          $ref: "#/components/schemas/DailyPlan"
+        alternatives:
+          type: array
+          items:
+            type: string
+        updated_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyPlan"
+
+    LocalizedText:
+      type: object
+      properties:
+        en:
+          type: string
+        de:
+          type: string
+        es:
+          type: string
+
+    LocalizedInstructions:
+      type: object
+      properties:
+        en:
+          type: array
+          items:
+            type: string
+        de:
+          type: array
+          items:
+            type: string
+        es:
+          type: array
+          items:
+            type: string
+
+    Exercise:
+      type: object
+      required: [id, source, names, instructions, images, is_unilateral]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+          enum: [repdb, fedb, custom]
+        names:
+          $ref: "#/components/schemas/LocalizedText"
+        instructions:
+          $ref: "#/components/schemas/LocalizedInstructions"
+        images:
+          type: array
+          items:
+            type: string
+        is_unilateral:
+          type: boolean
+
+    PoolItem:
+      type: object
+      required: [exercise_id, block, load, standing, equipment]
+      properties:
+        exercise_id:
+          type: string
+        block:
+          $ref: "#/components/schemas/Block"
+        load:
+          $ref: "#/components/schemas/LoadRating"
+        standing:
+          type: boolean
+        emphasis:
+          type: [string, "null"]
+          enum: [core, back, null]
+        equipment:
+          type: array
+          items:
+            type: string
+
+    CatalogueResponse:
+      type: object
+      required: [exercises, pools, stretch_sets, meditations]
+      properties:
+        exercises:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exercise"
+        pools:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoolItem"
+        stretch_sets:
+          type: object
+          additionalProperties: true
+        meditations:
+          type: object
+          additionalProperties: true
+
+    StatsOverviewResponse:
+      type: object
+      required: [overall_streak, must_streaks, best_streak, today]
+      properties:
+        overall_streak:
+          type: integer
+        must_streaks:
+          type: object
+          required: [stretch, meditate, move]
+          properties:
+            stretch:
+              type: integer
+            meditate:
+              type: integer
+            move:
+              type: integer
+        best_streak:
+          type: integer
+        today:
+          type: object
+          additionalProperties: true
+
+    StatsHeatmapResponse:
+      type: object
+      required: [year, days]
+      properties:
+        year:
+          type: integer
+        days:
+          type: array
+          items:
+            type: object
+            required: [local_date, musts_done]
+            properties:
+              local_date:
+                type: string
+                format: date
+              musts_done:
+                type: integer
+                minimum: 0
+                maximum: 3
+
+    StatsConsistencyResponse:
+      type: object
+      additionalProperties: true
+
+    StatsRepsResponse:
+      type: object
+      additionalProperties: true
+
+    StatsMeditationResponse:
+      type: object
+      additionalProperties: true
+
+    StatsStretchResponse:
+      type: object
+      additionalProperties: true
+
+    StatsRecordsResponse:
+      type: object
+      additionalProperties: true

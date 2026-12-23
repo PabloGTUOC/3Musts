@@ -1,0 +1,174 @@
+{
+  "transitionSeconds": 5,
+  "totalSeconds": 600,
+  "minimumActiveSeconds": 540,
+  "customExercises": {
+    "exhale-reset": {
+      "id": "exhale-reset",
+      "source": "custom",
+      "names": {
+        "en": "Exhale Reset"
+      },
+      "instructions": {
+        "en": [
+          "Lie on your back with hips and knees at 90 degrees and feet on a wall or chair.",
+          "Breathe in quietly through the nose.",
+          "Breathe out slowly and fully, letting the lower ribs drop. Keep the lower back heavy."
+        ]
+      },
+      "is_unilateral": false
+    },
+    "wall-angel": {
+      "id": "wall-angel",
+      "source": "custom",
+      "names": {
+        "en": "Wall Angel"
+      },
+      "instructions": {
+        "en": [
+          "Stand with your back against a wall and arms in a goalpost shape.",
+          "Slide the arms up only as far as the lower ribs stay down, then slide back."
+        ]
+      },
+      "is_unilateral": false
+    }
+  },
+  "sets": {
+    "A": [
+      {
+        "id": "exhale-reset",
+        "source": "custom",
+        "focus": ["ribs"],
+        "seconds": 45,
+        "perSide": false
+      },
+      {
+        "id": "cat-cow",
+        "source": "repdb",
+        "focus": ["spine"],
+        "seconds": 45,
+        "perSide": false
+      },
+      {
+        "id": "half-kneeling-hip-flexor-rock",
+        "source": "repdb",
+        "focus": ["hips"],
+        "seconds": 45,
+        "perSide": true
+      },
+      {
+        "id": "low-lunge-to-half-split",
+        "source": "repdb",
+        "focus": ["hamstrings", "hips"],
+        "seconds": 45,
+        "perSide": true
+      },
+      {
+        "id": "90-90-switch",
+        "source": "repdb",
+        "focus": ["hips"],
+        "seconds": 60,
+        "perSide": false
+      },
+      {
+        "id": "leg-swing-front-to-back",
+        "source": "repdb",
+        "focus": ["hamstrings", "hips"],
+        "seconds": 30,
+        "perSide": true
+      },
+      {
+        "id": "thread-the-needle-flow",
+        "source": "repdb",
+        "focus": ["shoulders", "upper back"],
+        "seconds": 30,
+        "perSide": true,
+        "cue": "ribs down, long exhale"
+      },
+      {
+        "id": "wall-angel",
+        "source": "custom",
+        "focus": ["shoulders", "ribs"],
+        "seconds": 45,
+        "perSide": false,
+        "cue": "ribs down, long exhale"
+      },
+      {
+        "id": "doorway-chest-stretch",
+        "source": "repdb",
+        "focus": ["chest"],
+        "seconds": 45,
+        "perSide": false,
+        "cue": "ribs down, long exhale"
+      }
+    ],
+    "B": [
+      {
+        "id": "exhale-reset",
+        "source": "custom",
+        "focus": ["ribs"],
+        "seconds": 45,
+        "perSide": false
+      },
+      {
+        "id": "downward-dog-pedal",
+        "source": "repdb",
+        "focus": ["hamstrings", "calves"],
+        "seconds": 45,
+        "perSide": false
+      },
+      {
+        "id": "worlds-greatest-stretch",
+        "source": "repdb",
+        "focus": ["hips", "hamstrings"],
+        "seconds": 45,
+        "perSide": true
+      },
+      {
+        "id": "standing-forward-fold-to-half-lift",
+        "source": "repdb",
+        "focus": ["hamstrings"],
+        "seconds": 60,
+        "perSide": false
+      },
+      {
+        "id": "half-kneeling-hip-flexor-rock",
+        "source": "repdb",
+        "focus": ["hips"],
+        "seconds": 45,
+        "perSide": true
+      },
+      {
+        "id": "lateral-leg-swing",
+        "source": "repdb",
+        "focus": ["hips", "adductors"],
+        "seconds": 30,
+        "perSide": true
+      },
+      {
+        "id": "thread-the-needle-flow",
+        "source": "repdb",
+        "focus": ["shoulders", "upper back"],
+        "seconds": 30,
+        "perSide": true,
+        "cue": "ribs down, long exhale"
+      },
+      {
+        "id": "wall-angel",
+        "source": "custom",
+        "focus": ["shoulders", "ribs"],
+        "seconds": 45,
+        "perSide": false,
+        "cue": "ribs down, long exhale"
+      },
+      {
+        "id": "doorway-chest-stretch",
+        "source": "repdb",
+        "focus": ["chest"],
+        "seconds": 45,
+        "perSide": false,
+        "cue": "ribs down, long exhale"
+      }
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+# M1b spec — Backend: plans, sync, stats, export, backup, deploy
+
+Builds on M1a. README §2, §3.3, §6 and §10 are binding. Update `openapi.yaml` first.
+
+## Plans and rotation (README §3.3). The algorithm lives only on the server
+- `src/domain/rotation.ts`: pure functions with no DB, so the 365-day simulation can run in-memory. Inputs: the pools (filtered by the user's equipment: an item is eligible if its `equipment` ⊆ the user's equipment), the plan history (the previous days' chosen exercises per block), and a seeded RNG (seed = userId + date) for the random tie-breaks.
+- For each day: build candidates per block, sorted by least recently used in that block (never used = oldest), ties broken by the RNG. Walk the cartesian product in that ranked order and take the first combination that passes all active rules. Rules: (1) not used in that block in the previous 3 days; (2) a block is never H two days in a row, compared with the actual previous day; (3) core emphasis alternates, the opposite of the actual previous day's core emphasis (with no history, start with `core`); (4) at most 2 H that day; (5) at least 1 standing exercise. If nothing fits, drop 5, then 4, then 1, cumulatively. **Never drop 2 or 3.** If even that fails, throw (this should be impossible with the README pools).
+- `stretch_set` alternates A/B: A when `(localDate − 2027-01-01) in days` is even.
+- `daily_plans` row: user_id, local_date, stretch_set, legs/core/upper exercise ids, `targets` JSONB snapshot from `targetsFor`, `swapped` flags, `updated_at`. Unique (user_id, local_date).
+- `GET /v1/plans?from=&to=` (max 31 days): first ensure plans exist from the user's today through today+13. Today comes from the optional `today` query param (the device's local date), else the user's timezone. Then return the stored rows in range. Past dates with no plan: generate one lazily so day completion always has targets (use history up to that date).
+- `GET /v1/plans/{date}/alternatives?block=&standing_only=` → up to 3 alternatives from the same block (not the current exercise), ranked rule-passing first, then LRU.
+- `POST /v1/plans/{date}/swap {block, exercise_id}`: allowed for today and future dates only. The user's choice is stored even if it breaks rules (last write wins by server arrival). Then regenerate every **following unstarted** day in the 14-day horizon (unstarted = no non-deleted events for that date) in order, so rule 2/3 hold against the new history.
+- `PUT /v1/me/goals` refreshes the `targets` snapshot of future unstarted plans only. Past and started days are never rewritten.
+- **Test:** a 365-day in-memory simulation starting 2027-01-01, with the README pools and 5 different seeds. Rules 2 and 3 are never broken. Also report how often rules 1/4/5 had to be dropped (assert rule 1 is never dropped for back). Also: a swap to an H exercise makes the next day non-H in that block.
+
+## Sync — `POST /v1/sync` (README §6, exact semantics)
+- One transaction. `SELECT last_seq FROM users WHERE id=$1 FOR UPDATE` (the per-user lock). Process `changes` in order:
+  - **Create** (`rep_entry` | `stretch_session` | `meditation_session`): validate (reps 1–1000; the exercise exists; seconds 0–7200; enums; `local_date` and `timezone` stored exactly as sent and never recalculated). `INSERT … ON CONFLICT (id) DO NOTHING`. If the id already exists, no-op (for another user's id, report `rejected: invalid`, without saying why). New rows get `seq = ++last_seq`. If a tombstone for this id exists (out-of-order delete), insert the row already deleted (`deleted_at` = the tombstone's time).
+  - **Delete** `{target_type, id, occurred_at}`: if the target exists (own user) and is not deleted → set `deleted_at = occurred_at` and give it a new seq. If it does not exist yet → store a row in a `tombstones` table (user_id, target_type, target_id, occurred_at). Already deleted → no-op.
+  - **Cut-off (owner decision: same natural day only; keep it in a single function):** a day with `local_date = D` in timezone `tz` is open while `occurred_at < (D + 1 day) 00:00 in tz` (and `occurred_at >= D 00:00 in tz`). Use the event's own timezone for creates, and the target row's timezone for deletes (the tombstone uses its own `occurred_at` and no timezone check until the target arrives; then apply it). Otherwise → `rejected: day_locked`. Logs made on time and synced days later are accepted, because the check uses `occurred_at`, not server time.
+  - Rejections go into `rejected[] {id, reason}`. They are not errors.
+- Save `users.last_seq`, then pull: every row of the 3 event tables with `seq > cursor`, ordered by seq, limit 500 → `changes` (the full row incl. `deleted_at` and `seq`), `cursor` = the last seq returned (or the unchanged input cursor), and `has_more`. Also return `plans_updated_at` (max daily_plans.updated_at for the user) and `settings_updated_at`, so clients know when to refetch.
+- **Tests:** duplicate events (the same id twice, also in the same request) → counted once; delete-before-create → the total excludes it; out-of-order arrival → correct totals; two concurrent `/v1/sync` calls from 2 devices (Promise.all) → both stored, distinct contiguous seqs, and a cursor-0 pull returns both; correction before and after the midnight cut-off (accepted vs `day_locked`) incl. a late-synced on-time log; a swap after reps are logged keeps those reps counting towards the block; user B cannot see user A's events and cannot delete A's ids.
+
+## Stats and day completion
+- `src/domain/days.ts` (pure): for a date, from the plan targets and events (non-deleted): **stretch done** = some single stretch session on that date has `active_seconds >= targets.stretch`; **meditate done** = some single session has `seconds >= targets.meditate*60`; **move done** = each block's reps sum (any exercise_id, so swaps keep counting) `>= targets.move`. Reps above the target are kept and shown, but never carry over.
+- Streaks (pure, from a map of `local_date → {stretch, meditate, move, complete}` plus `today`): current and best for overall and for each must. Walk consecutive **calendar dates** (date-string arithmetic, never 24 h offsets). Today counts if done, and never breaks the streak while in progress (start counting from yesterday if today isn't done).
+- `GET /v1/stats/summary?today=` → `{today: day status, streaks: {overall, stretch, meditate, move: {current, best}}}`. `GET /v1/stats/days?from=&to=` (max 400 days) → per-day status, totals and targets.
+- **Tests:** streaks across midnight (23:59 and 00:01 logs → 2 dates), across the DST change (2027-03-28 and 2027-10-31, Europe/Madrid), travel (Madrid → New York → Tokyo, consecutive local_dates with different timezones → an unbroken streak; two timezones on the same date → one day); today in progress doesn't break it.
+
+## Export
+`GET /v1/export?format=json` → all of the user's own rows (settings, goals, plans, 3 event tables). `format=csv&table=rep_entries|stretch_sessions|meditation_sessions|daily_plans` → CSV. Scoped to the user.
+
+## Backup and deploy (README §10)
+- `deploy/backup.sh`: refuse if `$BACKUP_DIR` is not a mountpoint (`mountpoint -q`, with a `findmnt` fallback). The only bypass is `BACKUP_ALLOW_NON_MOUNT=1`, for local tests. Daily `3musts-YYYY-MM-DD.dump` (pg_dump -Fc via `docker compose exec -T`), a monthly copy on the 1st, prune to 14 daily + 12 monthly. Writes to a temp file and then `mv`.
+- `deploy/restore-test.sh <dumpfile>`: restores into a throwaway `postgres:16-alpine` container, runs row counts for users, rep_entries and daily_plans, prints them and removes the container. Exit 0 on success.
+- `deploy/build-and-push.sh`: `docker buildx build --platform linux/amd64 -f services/api/Dockerfile -t ${API_IMAGE:-ghcr.io/pablogtuoc/3musts-api}:${TAG:-$(git rev-parse --short HEAD)} -t …:latest --push .`
+- `docs/deploy.md`: the step-by-step NAS runbook from README §10 (GHCR login on the NAS, `.env`, Cloudflare hostname before the NPM cert, routes `/v1` and `/healthz` only, `docker compose pull && up -d`, `create-admin`, `import-exercises`, a cron line for backup.sh, the restore test, Uptime Kuma).
+
+## Rules
+Same as before: no git commits. Finish with `npm test` green, the simulation's drop statistics printed, and a short summary.

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api:
+    name: API & OpenAPI
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: threemusts
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx @redocly/cli lint openapi.yaml
+      - name: Run API tests
+        working-directory: services/api
+        env:
+          DATABASE_URL: postgres://postgres:ci_password@localhost:5432/threemusts
+        run: npm test
+
+  ios:
+    name: iOS & watchOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate
+      - name: Build iOS app for Simulator
+        working-directory: apps/ios
+        run: >-
+          xcodebuild -project ThreeMusts.xcodeproj
+          -scheme ThreeMusts
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build
+      - name: Build watchOS app for Simulator
+        working-directory: apps/ios
+        run: >-
+          xcodebuild -project ThreeMusts.xcodeproj
+          -scheme ThreeMustsWatch
+          -destination 'generic/platform=watchOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build

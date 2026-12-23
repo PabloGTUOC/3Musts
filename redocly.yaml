@@ -1,0 +1,9 @@
+extends:
+  - recommended
+
+rules:
+  no-unused-components: warn
+  operation-4xx-response: off
+  info-license-strict: off
+  no-server-example.com: off
+  tag-description: off

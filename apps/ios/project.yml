@@ -1,0 +1,146 @@
+name: ThreeMusts
+
+options:
+  bundleIdPrefix: es.opinasdeque
+  deploymentTarget:
+    iOS: "18.0"
+    watchOS: "11.0"
+  defaultConfig: Debug
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: 63CZCUTA77
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+  configs:
+    Debug:
+      API_BASE_URL: "http:/$()/localhost:8088"
+    Release:
+      API_BASE_URL: "https:/$()/3musts.opinasdeque.es"
+
+packages:
+  ThreeMustsKit:
+    path: ThreeMustsKit
+
+targets:
+  ThreeMusts:
+    type: application
+    platform: iOS
+    sources:
+      - ThreeMusts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.opinasdeque.threemusts
+        INFOPLIST_KEY_CFBundleDisplayName: 3Musts
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+    info:
+      path: ThreeMusts/Info.plist
+      properties:
+        CFBundleDisplayName: 3Musts
+        API_BASE_URL: $(API_BASE_URL)
+        NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
+        NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+        UILaunchScreen: {}
+    entitlements:
+      path: ThreeMusts/ThreeMusts.entitlements
+    dependencies:
+      - package: ThreeMustsKit
+      - target: ThreeMustsWidgets
+        embed: true
+      - target: ThreeMustsWatch
+        embed: true
+
+  ThreeMustsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ThreeMustsWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.opinasdeque.threemusts.widgets
+        INFOPLIST_KEY_CFBundleDisplayName: 3Musts Widgets
+    info:
+      path: ThreeMustsWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: 3Musts Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: ThreeMustsWidgets/ThreeMustsWidgets.entitlements
+    dependencies:
+      - package: ThreeMustsKit
+
+  ThreeMustsWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - ThreeMustsWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.opinasdeque.threemusts.watchkitapp
+        INFOPLIST_KEY_CFBundleDisplayName: 3Musts
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: es.opinasdeque.threemusts
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "3Musts reads optional workout context on Apple Watch."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "3Musts writes Watch meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+    info:
+      path: ThreeMustsWatch/Info.plist
+      properties:
+        CFBundleDisplayName: 3Musts
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: es.opinasdeque.threemusts
+        WKBackgroundModes:
+          - workout-processing
+          - audio
+          - mindfulness
+        API_BASE_URL: $(API_BASE_URL)
+        NSHealthShareUsageDescription: "3Musts reads optional workout context on Apple Watch."
+        NSHealthUpdateUsageDescription: "3Musts writes Watch meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
+    entitlements:
+      path: ThreeMustsWatch/ThreeMustsWatch.entitlements
+    dependencies:
+      - package: ThreeMustsKit
+      - target: ThreeMustsWatchWidgets
+        embed: true
+
+  ThreeMustsWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - ThreeMustsWatchWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.opinasdeque.threemusts.watchkitapp.widgets
+        INFOPLIST_KEY_CFBundleDisplayName: 3Musts Watch Widgets
+    info:
+      path: ThreeMustsWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: 3Musts Watch Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: ThreeMustsWatchWidgets/ThreeMustsWatchWidgets.entitlements
+    dependencies:
+      - package: ThreeMustsKit
+
+schemes:
+  ThreeMusts:
+    build:
+      targets:
+        ThreeMusts: all
+        ThreeMustsWidgets: all
+  ThreeMustsWatch:
+    build:
+      targets:
+        ThreeMustsWatch: all
+        ThreeMustsWatchWidgets: all

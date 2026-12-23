@@ -1,0 +1,19 @@
+{
+  "name": "3musts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "services/api",
+    "tools/import-exercises"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspace=services/api",
+    "lint:openapi": "npx @redocly/cli lint openapi.yaml"
+  }
+}
