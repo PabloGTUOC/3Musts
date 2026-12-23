@@ -6,9 +6,13 @@ import { HttpError } from './errors.js';
 import { createAuthenticateMiddleware } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createCatalogueRouter } from './routes/catalogue.js';
+import { createExportRouter } from './routes/export.js';
 import { createInvitesRouter } from './routes/invites.js';
 import { createMediaRouter } from './routes/media.js';
+import { createPlansRouter } from './routes/plans.js';
 import { createProfileRouter } from './routes/profile.js';
+import { createStatsRouter } from './routes/stats.js';
+import { createSyncRouter } from './routes/sync.js';
 
 export interface AppOptions {
   pool: pg.Pool;
@@ -88,8 +92,12 @@ export function createApp({
   app.use('/v1/me', createProfileRouter(pool, authenticate));
   app.use('/v1/catalogue', createCatalogueRouter(pool, authenticate));
   app.use('/v1/media', createMediaRouter(authenticate, getMediaDir));
+  app.use('/v1/plans', createPlansRouter(pool, authenticate));
+  app.use('/v1/sync', createSyncRouter(pool, authenticate));
+  app.use('/v1/stats', createStatsRouter(pool, authenticate));
+  app.use('/v1/export', createExportRouter(pool, authenticate));
 
-  // Stub remaining endpoints defined in openapi.yaml until M1b.
+  // Stub remaining M5 dashboard endpoints defined in openapi.yaml.
   app.use((_req: Request, res: Response) => {
     res.status(501).json({ error: 'not_implemented' });
   });

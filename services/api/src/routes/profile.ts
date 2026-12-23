@@ -1,8 +1,10 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type pg from 'pg';
 import { withTransaction } from '../db.js';
+import { localDateInTimezone } from '../domain/dates.js';
 import { ALL_MUSTS, type GoalScheduleItem, type Must } from '../domain/goals.js';
 import { HttpError } from '../errors.js';
+import { refreshFutureUnstartedPlanTargets } from '../services/plans.js';
 import { isValidDateString, isValidTimeZone } from '../utils/validation.js';
 
 interface WorkHours {
@@ -167,6 +169,8 @@ export function createProfileRouter(pool: pg.Pool, authenticate: RequestHandler)
       }
     }
 
+    const userToday = localDateInTimezone(new Date(), req.user!.timezone);
+
     const savedGoals = await withTransaction(pool, async (client) => {
       await client.query('DELETE FROM goal_schedule WHERE user_id = $1', [userId]);
 
@@ -177,6 +181,8 @@ export function createProfileRouter(pool: pg.Pool, authenticate: RequestHandler)
           [userId, item.must, item.valid_from, item.target]
         );
       }
+
+      await refreshFutureUnstartedPlanTargets(client, userId, userToday);
 
       const resRows = await client.query<GoalScheduleItem>(
         `SELECT must, to_char(valid_from, 'YYYY-MM-DD') AS valid_from, target

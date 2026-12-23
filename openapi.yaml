@@ -407,6 +407,13 @@ paths:
           schema:
             type: string
             format: date
+        - name: today
+          in: query
+          required: false
+          description: Device local date (YYYY-MM-DD); defaults to server date in user timezone
+          schema:
+            type: string
+            format: date
       responses:
         "200":
           description: List of daily plans
@@ -414,8 +421,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DailyPlansResponse"
-        "501":
-          $ref: "#/components/responses/NotImplemented"
+        "400":
+          description: Invalid date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/plans/{date}/alternatives:
+    get:
+      tags: [Plans]
+      operationId: getPlanAlternatives
+      summary: Get up to 3 alternative exercises for a block on a daily plan
+      parameters:
+        - name: date
+          in: path
+          required: true
+          description: Local date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: block
+          in: query
+          required: true
+          description: Exercise block
+          schema:
+            $ref: "#/components/schemas/Block"
+        - name: standing_only
+          in: query
+          required: false
+          description: Restrict alternatives to standing exercises
+          schema:
+            type: boolean
+            default: false
+        - name: today
+          in: query
+          required: false
+          description: Device local date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Ranked alternative exercise IDs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanAlternativesResponse"
+        "400":
+          description: Invalid date or block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /v1/plans/{date}/swap:
     post:
@@ -427,6 +485,13 @@ paths:
           in: path
           required: true
           description: Local date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: today
+          in: query
+          required: false
+          description: Device local date (YYYY-MM-DD)
           schema:
             type: string
             format: date
@@ -443,8 +508,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SwapResponse"
-        "501":
-          $ref: "#/components/responses/NotImplemented"
+        "400":
+          description: Invalid swap request or past date locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /v1/catalogue:
     get:
@@ -474,6 +543,67 @@ paths:
           description: Catalogue unchanged
         "501":
           $ref: "#/components/responses/NotImplemented"
+
+  /v1/stats/summary:
+    get:
+      tags: [Stats]
+      operationId: getStatsSummary
+      summary: Get today's status and current/best streaks overall and per must
+      parameters:
+        - name: today
+          in: query
+          required: false
+          description: Device local date (YYYY-MM-DD); defaults to server date in user timezone
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Day status and streaks summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummaryResponse"
+        "400":
+          description: Invalid date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/stats/days:
+    get:
+      tags: [Stats]
+      operationId: getStatsDays
+      summary: Get per-day status, totals, and targets for a date range (max 400 days)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inclusive start date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Inclusive end date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Per-day stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsDaysResponse"
+        "400":
+          description: Invalid date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /v1/stats/overview:
     get:
@@ -601,6 +731,13 @@ paths:
             type: string
             enum: [json, csv]
             default: json
+        - name: table
+          in: query
+          required: false
+          description: Table name when format=csv
+          schema:
+            type: string
+            enum: [rep_entries, stretch_sessions, meditation_sessions, daily_plans]
       responses:
         "200":
           description: User data export
@@ -612,8 +749,12 @@ paths:
             text/csv:
               schema:
                 type: string
-        "501":
-          $ref: "#/components/responses/NotImplemented"
+        "400":
+          description: Invalid export parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   securitySchemes:
@@ -1128,7 +1269,7 @@ components:
 
     SyncResponse:
       type: object
-      required: [cursor, changes, has_more, rejected]
+      required: [cursor, changes, has_more, rejected, plans_updated_at, settings_updated_at]
       properties:
         cursor:
           type: integer
@@ -1143,6 +1284,23 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SyncRejectedItem"
+        plans_updated_at:
+          type: [string, "null"]
+          format: date-time
+        settings_updated_at:
+          type: [string, "null"]
+          format: date-time
+
+    SwappedFlags:
+      type: object
+      required: [legs, core, upper]
+      properties:
+        legs:
+          type: boolean
+        core:
+          type: boolean
+        upper:
+          type: boolean
 
     DailyPlan:
       type: object
@@ -1155,6 +1313,8 @@ components:
         - stretch_target_seconds
         - meditate_target_seconds
         - move_target_reps
+        - swapped
+        - updated_at
       properties:
         local_date:
           type: string
@@ -1173,6 +1333,20 @@ components:
           type: integer
         move_target_reps:
           type: integer
+        swapped:
+          $ref: "#/components/schemas/SwappedFlags"
+        updated_at:
+          type: string
+          format: date-time
+
+    PlanAlternativesResponse:
+      type: object
+      required: [alternatives]
+      properties:
+        alternatives:
+          type: array
+          items:
+            type: string
 
     DailyPlansResponse:
       type: object
@@ -1307,6 +1481,97 @@ components:
         meditations:
           type: object
           additionalProperties: true
+
+    StreakPair:
+      type: object
+      required: [current, best]
+      properties:
+        current:
+          type: integer
+        best:
+          type: integer
+
+    DayStatus:
+      type: object
+      required: [local_date, stretch, meditate, move, complete, musts_done]
+      properties:
+        local_date:
+          type: string
+          format: date
+        stretch:
+          type: object
+          required: [done, best_seconds, total_seconds, target_seconds]
+          properties:
+            done:
+              type: boolean
+            best_seconds:
+              type: integer
+            total_seconds:
+              type: integer
+            target_seconds:
+              type: integer
+        meditate:
+          type: object
+          required: [done, best_seconds, total_seconds, target_seconds]
+          properties:
+            done:
+              type: boolean
+            best_seconds:
+              type: integer
+            total_seconds:
+              type: integer
+            target_seconds:
+              type: integer
+        move:
+          type: object
+          required: [done, target_reps, legs, core, upper, total_reps]
+          properties:
+            done:
+              type: boolean
+            target_reps:
+              type: integer
+            legs:
+              type: integer
+            core:
+              type: integer
+            upper:
+              type: integer
+            total_reps:
+              type: integer
+        complete:
+          type: boolean
+        musts_done:
+          type: integer
+          minimum: 0
+          maximum: 3
+
+    StatsSummaryResponse:
+      type: object
+      required: [today, streaks]
+      properties:
+        today:
+          $ref: "#/components/schemas/DayStatus"
+        streaks:
+          type: object
+          required: [overall, stretch, meditate, move]
+          properties:
+            overall:
+              $ref: "#/components/schemas/StreakPair"
+            stretch:
+              $ref: "#/components/schemas/StreakPair"
+            meditate:
+              $ref: "#/components/schemas/StreakPair"
+            move:
+              $ref: "#/components/schemas/StreakPair"
+
+    StatsDaysResponse:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayStatus"
 
     StatsOverviewResponse:
       type: object
