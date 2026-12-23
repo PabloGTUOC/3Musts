@@ -5,8 +5,8 @@ Simulators cannot reliably test Watch wrist-down execution, Watch-to-LAN/cellula
 ## Prerequisites
 - Install both **3Musts** (iPhone) and **3Musts** (Apple Watch) from Xcode (`Debug` configuration for LAN dev server, or `Release` for `https://3musts.opinasdeque.es`).
 - If testing against the local NAS/Mac dev server on LAN:
-  - Start the API with `API_DEV_HOST=0.0.0.0`.
-  - In iPhone **Profile → About**, tap the **Version** label 5 times to reveal **Server (Debug)** and enter `http://<mac-lan-ip>:8088`, then tap **Save & Sync**.
+  - Start the API with `API_DEV_HOST=0.0.0.0` and find your Mac's LAN IP with `ipconfig getifaddr en0`.
+  - In iPhone **Profile → About**, tap the **Version** label 5 times (or tap the 3-circles logo 5 times on **Sign in**) to reveal **Server (Debug)** and enter `http://<mac-lan-ip>:8088`, then tap **Save & Sync**.
 
 ---
 

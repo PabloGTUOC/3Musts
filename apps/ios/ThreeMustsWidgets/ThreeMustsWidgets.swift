@@ -124,10 +124,25 @@ struct ThreeMustsWidgetEntryView: View {
         VStack(spacing: 8) {
             WidgetTripleRings(snapshot: entry.snapshot, outerSize: 96, lineWidth: 8.5)
 
-            HStack(spacing: 8) {
-                mustDot(done: entry.snapshot.stretchDone, color: Theme.Colors.stretch, label: "S")
-                mustDot(done: entry.snapshot.meditateDone, color: Theme.Colors.meditate, label: "M")
-                mustDot(done: entry.snapshot.moveDone, color: Theme.Colors.move, label: "R")
+            HStack(spacing: 12) {
+                mustLegendIcon(
+                    symbol: Theme.Symbols.stretch,
+                    label: "Stretch",
+                    done: entry.snapshot.stretchDone,
+                    color: Theme.Colors.stretch
+                )
+                mustLegendIcon(
+                    symbol: Theme.Symbols.meditate,
+                    label: "Meditate",
+                    done: entry.snapshot.meditateDone,
+                    color: Theme.Colors.meditate
+                )
+                mustLegendIcon(
+                    symbol: Theme.Symbols.move,
+                    label: "Move",
+                    done: entry.snapshot.moveDone,
+                    color: Theme.Colors.move
+                )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -136,15 +151,21 @@ struct ThreeMustsWidgetEntryView: View {
         }
     }
 
-    private func mustDot(done: Bool, color: Color, label: String) -> some View {
-        HStack(spacing: 3) {
-            Circle()
-                .fill(done ? color : color.opacity(0.25))
-                .frame(width: 7, height: 7)
-            Text(label)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(done ? Theme.Colors.primaryText : Theme.Colors.secondaryText)
+    private func mustLegendIcon(symbol: String, label: String, done: Bool, color: Color) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(color)
+            if done {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(color)
+            }
         }
+        .opacity(done ? 1.0 : 0.9)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(done ? "done" : "remaining")")
     }
 
     // Home Screen Medium: 3 block rings + interactive "+10" button per block

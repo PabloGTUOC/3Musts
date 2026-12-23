@@ -70,11 +70,27 @@ struct WatchRingsView: View {
                     .monospacedDigit()
                     .foregroundStyle(store.evaluation.complete ? Theme.Colors.move : .white)
 
-                HStack(spacing: 10) {
-                    miniMustPill("S", done: store.evaluation.stretch.done, color: Theme.Colors.stretch)
-                    miniMustPill("M", done: store.evaluation.meditate.done, color: Theme.Colors.meditate)
-                    miniMustPill("R", done: store.evaluation.move.done, color: Theme.Colors.move)
+                HStack(spacing: 12) {
+                    miniMustSymbol(
+                        Theme.Symbols.stretch,
+                        label: "Stretch",
+                        done: store.evaluation.stretch.done,
+                        color: Theme.Colors.stretch
+                    )
+                    miniMustSymbol(
+                        Theme.Symbols.meditate,
+                        label: "Meditate",
+                        done: store.evaluation.meditate.done,
+                        color: Theme.Colors.meditate
+                    )
+                    miniMustSymbol(
+                        Theme.Symbols.move,
+                        label: "Move",
+                        done: store.evaluation.move.done,
+                        color: Theme.Colors.move
+                    )
                 }
+                .padding(.top, 2)
             }
         }
         .padding(.horizontal, 8)
@@ -82,14 +98,20 @@ struct WatchRingsView: View {
         .background(Color.black)
     }
 
-    private func miniMustPill(_ label: String, done: Bool, color: Color) -> some View {
+    private func miniMustSymbol(_ symbol: String, label: String, done: Bool, color: Color) -> some View {
         HStack(spacing: 3) {
-            Circle()
-                .fill(done ? color : color.opacity(0.28))
-                .frame(width: 6, height: 6)
-            Text(label)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(done ? .white : .secondary)
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(color)
+            if done {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(color)
+            }
         }
+        .opacity(done ? 1.0 : 0.9)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(done ? "done" : "remaining")")
     }
 }

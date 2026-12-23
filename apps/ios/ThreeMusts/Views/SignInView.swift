@@ -5,6 +5,8 @@ struct SignInView: View {
     @Environment(AppStore.self) private var store
     @State private var email: String = ""
     @State private var password: String = ""
+    @State private var logoTapCount = 0
+    @State private var showDebugServerCard = false
     @FocusState private var focusedField: Field?
 
     private enum Field {
@@ -32,6 +34,19 @@ struct SignInView: View {
 
                 VStack(spacing: Theme.Spacing.md) {
                     ThreeCirclesMark(size: 72)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            #if DEBUG
+                            logoTapCount += 1
+                            if logoTapCount >= 5 {
+                                withAnimation(.snappy) {
+                                    showDebugServerCard.toggle()
+                                }
+                                logoTapCount = 0
+                                Haptics.impact(.medium)
+                            }
+                            #endif
+                        }
 
                     Text("3Musts")
                         .font(.system(size: 38, weight: .bold, design: .rounded))
@@ -111,6 +126,12 @@ struct SignInView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sign_in_button")
+
+                #if DEBUG
+                if showDebugServerCard {
+                    DebugServerCard()
+                }
+                #endif
 
                 Spacer(minLength: Theme.Spacing.xxl)
             }

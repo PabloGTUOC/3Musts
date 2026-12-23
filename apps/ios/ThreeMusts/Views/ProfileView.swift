@@ -11,8 +11,6 @@ struct ProfileView: View {
 
     @State private var versionTapCount = 0
     @State private var showDebugServerCard = false
-    @State private var serverInput: String = ""
-    @State private var serverSavedHint: String?
     @State private var healthErrorHint: String?
 
     private let weekdayItems: [(iso: Int, short: String)] = [
@@ -47,7 +45,7 @@ struct ProfileView: View {
 
                     #if DEBUG
                     if showDebugServerCard {
-                        debugServerCard
+                        DebugServerCard()
                     }
                     #endif
                 }
@@ -61,7 +59,6 @@ struct ProfileView: View {
             }
         }
         .task {
-            serverInput = store.serverBaseURLString
             await loadSessions()
         }
     }
@@ -483,90 +480,6 @@ struct ProfileView: View {
         }
         .threeMustsCard()
     }
-
-    // MARK: - Debug Server Override Card
-
-    #if DEBUG
-    private var debugServerCard: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            HStack {
-                Text("Server (Debug)")
-                    .font(Theme.Typography.cardTitle)
-                    .foregroundStyle(Theme.Colors.primaryText)
-                Spacer()
-                Text("LAN test")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Theme.Colors.streakText)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.Colors.streak.opacity(0.18)))
-            }
-
-            TextField("http://192.168.1.10:8088", text: $serverInput)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.URL)
-                .autocorrectionDisabled()
-                .font(.system(.subheadline, design: .monospaced))
-                .padding(.horizontal, Theme.Spacing.md)
-                .frame(minHeight: 46)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                        .fill(Theme.Colors.surfaceSubtle)
-                )
-                .accessibilityIdentifier("debug_server_field")
-
-            HStack(spacing: Theme.Spacing.sm) {
-                Button {
-                    let trimmed = serverInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard let url = URL(string: trimmed), url.scheme != nil, url.host != nil else {
-                        serverSavedHint = "Enter a valid http(s) URL."
-                        return
-                    }
-                    UserDefaults.standard.set(trimmed, forKey: ServerConfig.debugOverrideKey)
-                    NotificationManager.shared.updateBaseURL(url)
-                    serverSavedHint = "Using \(trimmed)"
-                    Task {
-                        await store.updateBaseURL(url)
-                    }
-                } label: {
-                    Text("Save & Sync")
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(Theme.Colors.move))
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    UserDefaults.standard.removeObject(forKey: ServerConfig.debugOverrideKey)
-                    let def = ServerConfig.defaultBaseURL
-                    serverInput = def.absoluteString
-                    NotificationManager.shared.updateBaseURL(def)
-                    serverSavedHint = "Reset to default"
-                    Task {
-                        await store.updateBaseURL(def)
-                    }
-                } label: {
-                    Text("Reset")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                        .padding(.horizontal, Theme.Spacing.lg)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(Theme.Colors.surfaceSubtle))
-                }
-                .buttonStyle(.plain)
-            }
-
-            if let serverSavedHint {
-                Text(serverSavedHint)
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(Theme.Colors.secondaryText)
-            }
-        }
-        .threeMustsCard()
-    }
-    #endif
 
     // MARK: - Helpers
 
