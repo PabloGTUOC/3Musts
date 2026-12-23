@@ -1,15 +1,51 @@
 {
   "warning": "Return to normal breathing if you feel dizzy.",
+  "warnings": {
+    "en": "Return to normal breathing if you feel dizzy.",
+    "es": "Vuelve a respirar con normalidad si sientes mareo.",
+    "de": "Kehre zu deinem normalen Atem zurück, falls dir schwindelig wird."
+  },
   "segments": {
     "settle": {
       "seconds": 30,
       "title": "Settle",
-      "guidance": "Find a comfortable upright seat or lie flat. Let your shoulders drop, soften your jaw, and notice the weight of your body against the floor or chair."
+      "guidance": "Find a comfortable upright seat or lie flat. Let your shoulders drop, soften your jaw, and notice the weight of your body.",
+      "cues": {
+        "en": [
+          "Settle into a comfortable posture and let your shoulders drop.",
+          "Soften your jaw, unclench your hands, and let the body feel heavy."
+        ],
+        "es": [
+          "Acomódate en una postura estable y deja caer los hombros.",
+          "Relaja la mandíbula, suelta las manos y siente el peso de tu cuerpo."
+        ],
+        "de": [
+          "Finde eine bequeme Haltung und lass die Schultern sinken.",
+          "Löse den Kiefer, entspanne die Hände und spüre das Gewicht deines Körpers."
+        ]
+      }
     },
     "close": {
       "seconds": 30,
       "title": "Close",
-      "guidance": "Let go of the technique and rest in ordinary awareness. Notice the room around you, wiggle your fingers and toes, and open your eyes when ready."
+      "guidance": "Let go of the technique and rest in ordinary awareness. When you're ready, open your eyes.",
+      "cues": {
+        "en": [
+          "Let the practice fade and rest in ordinary, open awareness.",
+          "Notice the sounds around you and bring gentle movement to your fingers.",
+          "When you're ready, open your eyes."
+        ],
+        "es": [
+          "Deja ir la técnica y descansa en una atención tranquila y abierta.",
+          "Percibe los sonidos a tu alrededor y mueve suavemente los dedos.",
+          "Cuando estés listo, abre los ojos."
+        ],
+        "de": [
+          "Lass die Übung los und ruhe in ganz normaler, offener Wachheit.",
+          "Nimm die Geräusche um dich wahr und bewege sanft die Finger.",
+          "Wenn du bereit bist, öffne die Augen."
+        ]
+      }
     }
   },
   "openers": [
@@ -36,7 +72,27 @@
           "holdOut": 0
         }
       },
-      "guidance": "Breathe steadily through the nose: inhale for 4 seconds, pause gently for 4 seconds, exhale for 4 seconds, and pause empty for 4 seconds."
+      "guidance": "Breathe steadily through the nose: inhale for 4 seconds, pause gently for 4 seconds, exhale for 4 seconds, and pause empty for 4 seconds.",
+      "cues": {
+        "en": {
+          "inhale": "In… two… three… four",
+          "holdIn": "Hold…",
+          "exhale": "Out…",
+          "holdOut": "Hold…"
+        },
+        "es": {
+          "inhale": "Inhala… dos… tres… cuatro",
+          "holdIn": "Mantén…",
+          "exhale": "Exhala…",
+          "holdOut": "Mantén…"
+        },
+        "de": {
+          "inhale": "Ein… zwei… drei… vier",
+          "holdIn": "Halten…",
+          "exhale": "Aus…",
+          "holdOut": "Halten…"
+        }
+      }
     },
     {
       "id": "4-7-8",
@@ -61,23 +117,126 @@
           "holdOut": 0
         }
       },
-      "guidance": "Inhale quietly through your nose for 4 seconds, hold softly for 7 seconds, and release a slow, steady exhale through your mouth for 8 seconds."
+      "guidance": "Inhale quietly through your nose for 4 seconds, hold softly for 7 seconds, and release a slow, steady exhale through your mouth for 8 seconds.",
+      "cues": {
+        "en": {
+          "inhale": "In… two… three… four",
+          "holdIn": "Hold…",
+          "exhale": "Out… slowly",
+          "holdOut": ""
+        },
+        "es": {
+          "inhale": "Inhala… dos… tres… cuatro",
+          "holdIn": "Mantén…",
+          "exhale": "Exhala… despacio",
+          "holdOut": ""
+        },
+        "de": {
+          "inhale": "Ein… zwei… drei… vier",
+          "holdIn": "Halten…",
+          "exhale": "Aus… langsam",
+          "holdOut": ""
+        }
+      }
     }
   ],
   "practices": [
     {
       "id": "breath_observation",
       "name": "Breath observation",
+      "names": {
+        "en": "Breath observation",
+        "es": "Observación de la respiración",
+        "de": "Atembeobachtung"
+      },
+      "description": "Notice each natural breath at the nostrils or belly",
+      "descriptions": {
+        "en": "Notice each natural breath at the nostrils or belly",
+        "es": "Observa cada respiración natural en la nariz o el abdomen",
+        "de": "Spüre jeden natürlichen Atemzug an der Nase oder am Bauch"
+      },
+      "icon": "wind",
       "style": "Vipassana",
       "guidance": [
-        "Choose a single physical anchor for your attention: either the cool touch of air at the nostrils or the gentle rise and fall of the belly.",
-        "Follow each inhale and exhale as it naturally happens, without trying to deepen, slow, or control the breath.",
-        "When you notice your attention has drifted into thought, quietly label it \"thinking\" without judgment and bring your focus back to the breath."
-      ]
+        "Choose a single physical anchor: the air at your nostrils or the rise and fall of your belly.",
+        "Let the breath move at its own pace without trying to deepen or steer it.",
+        "When the mind wanders, label it thinking and gently return."
+      ],
+      "script": {
+        "en": {
+          "intro": [
+            "Choose one anchor for your attention: the cool air at your nostrils, or the gentle rise and fall of your belly."
+          ],
+          "body": [
+            "Follow each inhale from start to finish, and feel the quiet pause before the exhale begins.",
+            "Let your breathing find its own rhythm, with nothing to fix or improve.",
+            "Whenever a thought pulls you away, quietly name it thinking, and come right back to this breath."
+          ],
+          "return": [
+            "If you've drifted, that's fine. Come back to the breath.",
+            "Notice one full breath arriving and leaving right now.",
+            "Soften any effort in the shoulders and return to the anchor.",
+            "Label the distraction thinking, and begin again on the next inhale."
+          ],
+          "closing": [
+            "Stay with these last few natural breaths just as they are."
+          ]
+        },
+        "es": {
+          "intro": [
+            "Elige un punto de apoyo: el aire fresco en las fosas nasales o el suave vaivén del abdomen."
+          ],
+          "body": [
+            "Sigue cada inhalación de principio a fin y siente la breve pausa antes de exhalar.",
+            "Deja que la respiración siga su propio ritmo, sin forzarla ni cambiarla.",
+            "Cuando aparezca un pensamiento, nómbralo pensando en silencio y vuelve al aire."
+          ],
+          "return": [
+            "Si te has distraído, no pasa nada. Vuelve a la respiración.",
+            "Siente una respiración completa entrando y saliendo ahora mismo.",
+            "Suelta cualquier tensión en los hombros y regresa a tu ancla.",
+            "Etiqueta la distracción como pensando y empieza de nuevo con el siguiente aire."
+          ],
+          "closing": [
+            "Acompaña estas últimas respiraciones naturales tal como son."
+          ]
+        },
+        "de": {
+          "intro": [
+            "Wähle einen Anker: die kühle Luft an den Nasenflügeln oder das ruhige Heben und Senken des Bauches."
+          ],
+          "body": [
+            "Begleite jeden Einatem von Anfang bis Ende und spüre die kleine Pause vor dem Ausatem.",
+            "Lass den Atem ganz in seinem eigenen Tempo fließen, ohne etwas zu verändern.",
+            "Wenn Gedanken auftauchen, benenne sie leise als Denken und kehre zum Atem zurück."
+          ],
+          "return": [
+            "Wenn du abgeschweift bist, ist das völlig in Ordnung. Komm zurück zum Atem.",
+            "Nimm genau diesen einen Atemzug wahr, wie er kommt und geht.",
+            "Lass jede Anspannung in den Schultern los und kehre zum Anker zurück.",
+            "Benenne das Abschweifen als Denken und beginne mit dem nächsten Einatem neu."
+          ],
+          "closing": [
+            "Bleibe noch bei diesen letzten ruhigen Atemzügen, genau so wie sie sind."
+          ]
+        }
+      }
     },
     {
       "id": "body_scan",
       "name": "Body scan",
+      "names": {
+        "en": "Body scan",
+        "es": "Escaneo corporal",
+        "de": "Body Scan"
+      },
+      "description": "Move attention steadily from your feet to your face",
+      "descriptions": {
+        "en": "Move attention steadily from your feet to your face",
+        "es": "Recorre con calma tu atención de los pies al rostro",
+        "de": "Wandere mit deiner Aufmerksamkeit ruhig von den Füßen zum Gesicht"
+      },
+      "icon": "figure.stand",
       "style": "MBSR",
       "areas": [
         "feet",
@@ -90,21 +249,481 @@
         "face"
       ],
       "guidance": [
-        "Move your attention slowly from your feet upward to your face, spending an equal slice of the remaining time on each region.",
-        "Notice whatever sensations are present—warmth, pressure, tingling, tension, or neutrality—without trying to change or fix them.",
-        "As the bell marks each transition, let the previous area go and rest your awareness on the next part of the body."
-      ]
+        "Bring steady curiosity from your feet upward to your face, one area at a time.",
+        "Notice warmth, weight, tingling, or stillness without trying to change what is there.",
+        "Let each region go cleanly when you move to the next."
+      ],
+      "script": {
+        "en": {
+          "areas": [
+            {
+              "id": "feet",
+              "label": "Feet",
+              "cues": [
+                "Bring attention down to your feet.",
+                "Notice the contact of your heels and toes, warm or cool, just as it is."
+              ]
+            },
+            {
+              "id": "legs",
+              "label": "Legs",
+              "cues": [
+                "Move awareness up through your calves and thighs.",
+                "Feel the weight of your legs resting without needing to tighten or adjust."
+              ]
+            },
+            {
+              "id": "hips",
+              "label": "Hips",
+              "cues": [
+                "Rest your attention around your hips and pelvis.",
+                "Notice where the body meets the seat or floor, steady and supported."
+              ]
+            },
+            {
+              "id": "belly",
+              "label": "Belly",
+              "cues": [
+                "Shift awareness to your belly and lower back.",
+                "Sense the quiet motion of each breath without forcing it."
+              ]
+            },
+            {
+              "id": "chest",
+              "label": "Chest",
+              "cues": [
+                "Bring attention into your chest and rib cage.",
+                "Notice the subtle expansion and softening with every breath."
+              ]
+            },
+            {
+              "id": "hands and arms",
+              "label": "Hands and arms",
+              "cues": [
+                "Sense your hands, fingers, and arms.",
+                "Notice any tingling, warmth, or stillness from your fingertips to your elbows."
+              ]
+            },
+            {
+              "id": "shoulders",
+              "label": "Shoulders",
+              "cues": [
+                "Bring awareness to your shoulders and upper back.",
+                "Let whatever tightness is here simply be noticed, without needing to fix it."
+              ]
+            },
+            {
+              "id": "face",
+              "label": "Face",
+              "cues": [
+                "Move attention to your jaw, eyes, and forehead.",
+                "Allow the brow and eyelids to rest lightly as the scan completes."
+              ]
+            }
+          ],
+          "return": [
+            "Notice sensations here just as they are."
+          ],
+          "closing": []
+        },
+        "es": {
+          "areas": [
+            {
+              "id": "feet",
+              "label": "Pies",
+              "cues": [
+                "Lleva tu atención hacia los pies.",
+                "Percibe el contacto de los talones y los dedos tal como está."
+              ]
+            },
+            {
+              "id": "legs",
+              "label": "Piernas",
+              "cues": [
+                "Sube la atención por pantorrillas y muslos.",
+                "Siente el peso de tus piernas apoyadas sin intentar cambiar nada."
+              ]
+            },
+            {
+              "id": "hips",
+              "label": "Caderas",
+              "cues": [
+                "Apoya tu atención en las caderas y la pelvis.",
+                "Nota el sostén firme del asiento o del suelo bajo ti."
+              ]
+            },
+            {
+              "id": "belly",
+              "label": "Abdomen",
+              "cues": [
+                "Lleva la atención al abdomen y la zona lumbar.",
+                "Siente el movimiento suave de la respiración en esta zona."
+              ]
+            },
+            {
+              "id": "chest",
+              "label": "Pecho",
+              "cues": [
+                "Pasa ahora al pecho y las costillas.",
+                "Observa cómo se expanden y descansan con cada ciclo."
+              ]
+            },
+            {
+              "id": "hands and arms",
+              "label": "Manos y brazos",
+              "cues": [
+                "Siente tus manos, dedos y brazos.",
+                "Nota cualquier calor, hormigueo o quietud desde las yemas hacia arriba."
+              ]
+            },
+            {
+              "id": "shoulders",
+              "label": "Hombros",
+              "cues": [
+                "Lleva la atención a los hombros y la parte alta de la espalda.",
+                "Observa cualquier sensación presente sin necesidad de corregirla."
+              ]
+            },
+            {
+              "id": "face",
+              "label": "Rostro",
+              "cues": [
+                "Termina llevando la atención a la mandíbula, los ojos y la frente.",
+                "Deja que el rostro descanse suelto y en calma."
+              ]
+            }
+          ],
+          "return": [
+            "Observa las sensaciones presentes tal como son."
+          ],
+          "closing": []
+        },
+        "de": {
+          "areas": [
+            {
+              "id": "feet",
+              "label": "Füße",
+              "cues": [
+                "Richte die Aufmerksamkeit hinunter zu deinen Füßen.",
+                "Spüre die Auflage von Fersen und Zehen, genau so wie es ist."
+              ]
+            },
+            {
+              "id": "legs",
+              "label": "Beine",
+              "cues": [
+                "Wandere mit der Wahrnehmung durch Waden und Oberschenkel.",
+                "Spüre das ruhige Gewicht deiner Beine ohne etwas zu verändern."
+              ]
+            },
+            {
+              "id": "hips",
+              "label": "Hüften",
+              "cues": [
+                "Lass die Aufmerksamkeit im Bereich von Hüften und Becken ruhen.",
+                "Nimm wahr, wie dich Sitzfläche oder Boden sicher tragen."
+              ]
+            },
+            {
+              "id": "belly",
+              "label": "Bauch",
+              "cues": [
+                "Richte die Wahrnehmung auf Bauch und unteren Rücken.",
+                "Spüre die sanfte Bewegung jedes Atemzugs."
+              ]
+            },
+            {
+              "id": "chest",
+              "label": "Brust",
+              "cues": [
+                "Bringe die Aufmerksamkeit in Brustkorb und Rippen.",
+                "Nimm das ruhige Weiten und Sinken mit dem Atem wahr."
+              ]
+            },
+            {
+              "id": "hands and arms",
+              "label": "Hände und Arme",
+              "cues": [
+                "Spüre deine Hände, Finger und Arme.",
+                "Nimm Wärme, Kribbeln oder Ruhe von den Fingerspitzen aufwärts wahr."
+              ]
+            },
+            {
+              "id": "shoulders",
+              "label": "Schultern",
+              "cues": [
+                "Wandere zu deinen Schultern und dem oberen Rücken.",
+                "Nimm vorhandene Empfindungen einfach wahr, ohne sie lösen zu müssen."
+              ]
+            },
+            {
+              "id": "face",
+              "label": "Gesicht",
+              "cues": [
+                "Bringe die Aufmerksamkeit zum Kiefer, den Augen und der Stirn.",
+                "Lass die Gesichtszüge ruhig und weich ausklingen."
+              ]
+            }
+          ],
+          "return": [
+            "Nimm die Empfindungen hier einfach so wahr, wie sie sind."
+          ],
+          "closing": []
+        }
+      }
     },
     {
       "id": "breath_counting",
       "name": "Breath counting",
+      "names": {
+        "en": "Breath counting",
+        "es": "Conteo de respiraciones",
+        "de": "Atemzählen"
+      },
+      "description": "Count each out-breath lightly from 1 to 10",
+      "descriptions": {
+        "en": "Count each out-breath lightly from 1 to 10",
+        "es": "Cuenta cada exhalación suavemente del 1 al 10",
+        "de": "Zähle jeden Ausatem leicht von 1 bis 10"
+      },
+      "icon": "number.circle",
       "style": "Concentration",
       "maxCount": 10,
       "guidance": [
-        "Breathe naturally and silently count each out-breath from 1 up to 10, then start over at 1.",
-        "Keep the number light—just a small marker placed at the end of the exhale so your attention stays connected to the breathing.",
-        "Whenever you lose track of the count or go past 10, simply begin again at 1."
-      ]
+        "Breathe naturally and count each out-breath silently from 1 to 10.",
+        "Keep the number gentle, like a quiet marker at the end of the exhale.",
+        "If you lose count or pass 10, return calmly to 1."
+      ],
+      "script": {
+        "en": {
+          "intro": [
+            "Breathe naturally and silently place a number at the end of each exhale, counting from 1 up to 10."
+          ],
+          "body": [
+            "Let the breath stay effortless—just ride the exhale and note one, then two, up to ten.",
+            "Keep the count light in the background, while your attention feels the breath itself.",
+            "When you reach ten, or whenever you lose track of the number, begin smoothly again at one."
+          ],
+          "return": [
+            "Lost count? No problem—start fresh at one on the next exhale.",
+            "Let the breath lead, and place the number gently at the end.",
+            "If you drifted past ten, smile inwardly and restart at one.",
+            "Stay with one exhale at a time, counting quietly from one to ten."
+          ],
+          "closing": [
+            "You can let the counting go now, and simply feel the last few breaths."
+          ]
+        },
+        "es": {
+          "intro": [
+            "Respira con naturalidad y coloca en silencio un número al final de cada exhalación, del 1 al 10."
+          ],
+          "body": [
+            "No fuerces el aire: acompaña la exhalación y marca uno, luego dos, hasta diez.",
+            "Mantén el número ligero, dejando que tu atención sienta la respiración real.",
+            "Al llegar a diez, o si pierdes la cuenta, vuelve con calma a empezar en uno."
+          ],
+          "return": [
+            "¿Perdiste la cuenta? No pasa nada: empieza de nuevo en uno al exhalar.",
+            "Deja que la respiración marque el ritmo y pon el número al final.",
+            "Si pasaste de diez, regresa con suavidad al número uno.",
+            "Quédate con una exhalación cada vez, contando en silencio del uno al diez."
+          ],
+          "closing": [
+            "Puedes soltar ya la cuenta y sentir simplemente las últimas respiraciones."
+          ]
+        },
+        "de": {
+          "intro": [
+            "Atme ganz natürlich und setze am Ende jedes Ausatems leise eine Zahl, von 1 bis 10."
+          ],
+          "body": [
+            "Lass den Atem mühelos fließen – eins, dann zwei, bis zehn.",
+            "Halte die Zahl leicht im Hintergrund, während du den Atem spürst.",
+            "Wenn du bei zehn ankommst oder dich verzählst, beginne ruhig wieder bei eins."
+          ],
+          "return": [
+            "Faden verloren? Kein Problem – beginne beim nächsten Ausatem wieder bei eins.",
+            "Lass den Atem führen und hänge die Zahl sanft ans Ende.",
+            "Bist du über zehn hinausgezählt, kehre gelassen zur eins zurück.",
+            "Bleibe bei einem Ausatem nach dem anderen, leise von eins bis zehn."
+          ],
+          "closing": [
+            "Lass das Zählen nun los und spüre einfach die letzten Atemzüge."
+          ]
+        }
+      }
+    },
+    {
+      "id": "loving_kindness",
+      "name": "Loving-kindness",
+      "names": {
+        "en": "Loving-kindness",
+        "es": "Benevolencia",
+        "de": "Liebende Güte"
+      },
+      "description": "Offer warm wishes to yourself and outward to everyone",
+      "descriptions": {
+        "en": "Offer warm wishes to yourself and outward to everyone",
+        "es": "Ofrece buenos deseos hacia ti y hacia los demás",
+        "de": "Schenke dir selbst und anderen wohlwollende Wünsche"
+      },
+      "icon": "heart.fill",
+      "style": "Metta",
+      "recipients": [
+        "yourself",
+        "someone_close",
+        "someone_neutral",
+        "everyone"
+      ],
+      "guidance": [
+        "Offer steady, unhurried goodwill starting with yourself.",
+        "Extend the same warm wishes to someone close, someone neutral, and everyone.",
+        "Let the intention matter more than feeling a particular emotion."
+      ],
+      "script": {
+        "en": {
+          "intro": [
+            "Rest your attention near the centre of your chest and let the breath settle into an easy rhythm."
+          ],
+          "body": [
+            "Begin with yourself. Silently offer these words: May I be safe. May I be well. May I be at ease.",
+            "Now picture someone close to you. Offer them: May you be safe. May you be healthy. May you be at ease.",
+            "Bring to mind someone neutral you see in everyday life. Offer them: May you be safe. May you be at ease.",
+            "Widen this wish outward to everyone, near and far: May all beings be safe. May all beings be at ease."
+          ],
+          "return": [
+            "If your mind wanders, gently return to the phrases: May you be safe. May you be at ease.",
+            "There is no need to force a feeling—simply offer the wish with patience.",
+            "Let each phrase land slowly with the rhythm of your breathing.",
+            "Hold that quiet goodwill for a moment longer."
+          ],
+          "closing": [
+            "Let the phrases rest now, and feel the quiet warmth you've practiced."
+          ]
+        },
+        "es": {
+          "intro": [
+            "Descansa la atención en el centro del pecho y deja que la respiración encuentre un ritmo sereno."
+          ],
+          "body": [
+            "Empieza por ti. Repite en silencio: Que esté a salvo. Que tenga salud. Que esté en paz.",
+            "Ahora piensa en alguien cercano. Ofrécele: Que estés a salvo. Que tengas salud. Que estés en paz.",
+            "Trae a la mente a alguien neutral de tu día a día. Deséale: Que estés a salvo. Que estés en paz.",
+            "Amplía este deseo a todas las personas, cerca y lejos: Que todos estén a salvo. Que todos estén en paz."
+          ],
+          "return": [
+            "Si la mente se dispersa, vuelve suavemente a las frases: Que estés a salvo. Que estés en paz.",
+            "No hace falta forzar una emoción; basta con sostener la intención con paciencia.",
+            "Deja que cada frase caiga despacio al compás de la respiración.",
+            "Permanece un momento más con esa amabilidad tranquila."
+          ],
+          "closing": [
+            "Deja descansar las palabras y quédate con la calidez serena de la práctica."
+          ]
+        },
+        "de": {
+          "intro": [
+            "Richte die Aufmerksamkeit ruhig auf die Mitte der Brust und lass den Atem gleichmäßig fließen."
+          ],
+          "body": [
+            "Beginne bei dir selbst. Sprich innerlich: Möge ich sicher sein. Möge es mir gut gehen. Möge ich Frieden finden.",
+            "Denke nun an einen nahestehenden Menschen: Mögest du sicher sein. Mögest du gesund sein. Mögest du Frieden finden.",
+            "Stelle dir eine neutrale Person aus dem Alltag vor: Mögest du sicher sein. Mögest du Frieden finden.",
+            "Weite diesen Wunsch auf alle Menschen aus, nah und fern: Mögen alle Wesen sicher sein. Mögen alle in Frieden leben."
+          ],
+          "return": [
+            "Wenn die Gedanken abschweifen, kehre sanft zu den Sätzen zurück: Mögest du sicher sein. Mögest du Frieden finden.",
+            "Du musst kein bestimmtes Gefühl erzwingen – die ruhige Absicht genügt.",
+            "Lass jeden Wunsch langsam im Takt des Atems wirken.",
+            "Verweile noch einen Moment in diesem stillen Wohlwollen."
+          ],
+          "closing": [
+            "Lass die Worte nun ausklingen und spüre die ruhige Wärme in dir nach."
+          ]
+        }
+      }
+    },
+    {
+      "id": "focus_reset",
+      "name": "Focus reset",
+      "names": {
+        "en": "Focus reset",
+        "es": "Reinicio de enfoque",
+        "de": "Fokus-Reset"
+      },
+      "description": "Land, name what is on your mind, and return clearly",
+      "descriptions": {
+        "en": "Land, name what is on your mind, and return clearly",
+        "es": "Aterriza, nombra lo que ocupa tu mente y vuelve con claridad",
+        "de": "Ankommen, Gedanken benennen und mit klarem Fokus zurückkehren"
+      },
+      "icon": "scope",
+      "style": "Clarity",
+      "guidance": [
+        "Step out of work momentum and feel your feet and posture right here.",
+        "Notice whatever tasks or thoughts are pulling at your attention, and set them down for a moment.",
+        "Choose one clear intention before you return."
+      ],
+      "script": {
+        "en": {
+          "intro": [
+            "Step back from whatever you were doing and land right here, feeling your posture and your breath."
+          ],
+          "body": [
+            "Notice what is still echoing in your mind—messages, tasks, worries—and quietly name what is there.",
+            "You do not have to solve any of it during these minutes. Mentally set each item down beside you.",
+            "Let your attention widen to the breath, clearing space so one clear intention can stand out."
+          ],
+          "return": [
+            "If an urgent task pulls at you, remind yourself it can wait until the bell.",
+            "Feel a steady inhale, and drop any extra tension on the exhale.",
+            "Let the mental noise settle like dust in still water.",
+            "Keep things simple: one clear thing next, one breath right now."
+          ],
+          "closing": [
+            "Bring to mind the single thing that matters most when you return, and hold it lightly."
+          ]
+        },
+        "es": {
+          "intro": [
+            "Detén la inercia de lo que estabas haciendo y aterriza aquí, sintiendo tu postura y tu respiración."
+          ],
+          "body": [
+            "Observa qué sigue sonando en tu cabeza —tareas, mensajes, pendientes— y nómbralo en silencio.",
+            "No tienes que resolver nada en estos minutos. Déjalo apoyado a un lado por un momento.",
+            "Deja que la respiración abra espacio mental para que destaque una sola intención clara."
+          ],
+          "return": [
+            "Si una tarea reclama atención, recuérdate que puede esperar hasta la campana.",
+            "Inhala con firmeza y suelta la prisa al exhalar.",
+            "Deja que el ruido mental se asiente como polvo en agua quieta.",
+            "Simplifica: una sola cosa importante después, una respiración ahora."
+          ],
+          "closing": [
+            "Elige con calma la única prioridad con la que volverás al terminar."
+          ]
+        },
+        "de": {
+          "intro": [
+            "Tritt kurz aus dem Arbeitstempo heraus und komm genau hier an, mit Haltung und Atem."
+          ],
+          "body": [
+            "Nimm wahr, was noch im Kopf nachhallt – Aufgaben, Nachrichten, To-dos – und benenne es kurz.",
+            "Während dieser Minuten musst du nichts davon lösen. Lege alles gedanklich neben dich ab.",
+            "Schaffe mit ruhigem Atem wieder Raum, damit eine einzige klare Absicht sichtbar wird."
+          ],
+          "return": [
+            "Wenn eine Aufgabe drängt, erinnere dich: Sie darf bis zur Glocke warten.",
+            "Atme ruhig ein und lass beim Ausatmen alle Eile los.",
+            "Lass das Gedankenrauschen zur Ruhe kommen wie Staub in stillem Wasser.",
+            "Halte es einfach: ein Atemzug jetzt, ein klarer nächster Schritt danach."
+          ],
+          "closing": [
+            "Rufe dir die eine Sache ins Gedächtnis, die gleich wirklich zählt, und halte sie leicht fest."
+          ]
+        }
+      }
     }
   ]
 }

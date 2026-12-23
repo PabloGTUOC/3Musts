@@ -94,6 +94,8 @@ extension Components {
             case breathObservation = "breath_observation"
             case bodyScan = "body_scan"
             case breathCounting = "breath_counting"
+            case lovingKindness = "loving_kindness"
+            case focusReset = "focus_reset"
         }
         /// - Remark: Generated from `#/components/schemas/SyncEventType`.
         @frozen public enum SyncEventType: String, Codable, Hashable, Sendable, CaseIterable {
@@ -1405,6 +1407,58 @@ extension Components {
                 case es
             }
         }
+        /// - Remark: Generated from `#/components/schemas/ExerciseImage`.
+        public struct ExerciseImage: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ExerciseImage/role`.
+            @frozen public enum RolePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case start = "start"
+                case peak = "peak"
+                case other = "other"
+            }
+            /// - Remark: Generated from `#/components/schemas/ExerciseImage/role`.
+            public var role: Components.Schemas.ExerciseImage.RolePayload
+            /// - Remark: Generated from `#/components/schemas/ExerciseImage/path`.
+            public var path: Swift.String
+            /// Creates a new `ExerciseImage`.
+            ///
+            /// - Parameters:
+            ///   - role:
+            ///   - path:
+            public init(
+                role: Components.Schemas.ExerciseImage.RolePayload,
+                path: Swift.String
+            ) {
+                self.role = role
+                self.path = path
+            }
+            public enum CodingKeys: String, CodingKey {
+                case role
+                case path
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ExerciseMuscles`.
+        public struct ExerciseMuscles: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ExerciseMuscles/primary`.
+            public var primary: [Swift.String]
+            /// - Remark: Generated from `#/components/schemas/ExerciseMuscles/secondary`.
+            public var secondary: [Swift.String]
+            /// Creates a new `ExerciseMuscles`.
+            ///
+            /// - Parameters:
+            ///   - primary:
+            ///   - secondary:
+            public init(
+                primary: [Swift.String],
+                secondary: [Swift.String]
+            ) {
+                self.primary = primary
+                self.secondary = secondary
+            }
+            public enum CodingKeys: String, CodingKey {
+                case primary
+                case secondary
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/Exercise`.
         public struct Exercise: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Exercise/id`.
@@ -1419,10 +1473,18 @@ extension Components {
             public var source: Components.Schemas.Exercise.SourcePayload
             /// - Remark: Generated from `#/components/schemas/Exercise/names`.
             public var names: Components.Schemas.LocalizedText
+            /// - Remark: Generated from `#/components/schemas/Exercise/description`.
+            public var description: Components.Schemas.LocalizedText
             /// - Remark: Generated from `#/components/schemas/Exercise/instructions`.
             public var instructions: Components.Schemas.LocalizedInstructions
+            /// - Remark: Generated from `#/components/schemas/Exercise/tips`.
+            public var tips: Components.Schemas.LocalizedInstructions
+            /// - Remark: Generated from `#/components/schemas/Exercise/muscles`.
+            public var muscles: Components.Schemas.ExerciseMuscles
+            /// - Remark: Generated from `#/components/schemas/Exercise/difficulty`.
+            public var difficulty: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Exercise/images`.
-            public var images: [Swift.String]
+            public var images: [Components.Schemas.ExerciseImage]
             /// - Remark: Generated from `#/components/schemas/Exercise/is_unilateral`.
             public var isUnilateral: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/Exercise/block`.
@@ -1447,7 +1509,11 @@ extension Components {
             ///   - id:
             ///   - source:
             ///   - names:
+            ///   - description:
             ///   - instructions:
+            ///   - tips:
+            ///   - muscles:
+            ///   - difficulty:
             ///   - images:
             ///   - isUnilateral:
             ///   - block:
@@ -1459,8 +1525,12 @@ extension Components {
                 id: Swift.String,
                 source: Components.Schemas.Exercise.SourcePayload,
                 names: Components.Schemas.LocalizedText,
+                description: Components.Schemas.LocalizedText,
                 instructions: Components.Schemas.LocalizedInstructions,
-                images: [Swift.String],
+                tips: Components.Schemas.LocalizedInstructions,
+                muscles: Components.Schemas.ExerciseMuscles,
+                difficulty: Swift.String? = nil,
+                images: [Components.Schemas.ExerciseImage],
                 isUnilateral: Swift.Bool,
                 block: Components.Schemas.Block? = nil,
                 load: Components.Schemas.LoadRating? = nil,
@@ -1471,7 +1541,11 @@ extension Components {
                 self.id = id
                 self.source = source
                 self.names = names
+                self.description = description
                 self.instructions = instructions
+                self.tips = tips
+                self.muscles = muscles
+                self.difficulty = difficulty
                 self.images = images
                 self.isUnilateral = isUnilateral
                 self.block = block
@@ -1484,7 +1558,11 @@ extension Components {
                 case id
                 case source
                 case names
+                case description
                 case instructions
+                case tips
+                case muscles
+                case difficulty
                 case images
                 case isUnilateral = "is_unilateral"
                 case block

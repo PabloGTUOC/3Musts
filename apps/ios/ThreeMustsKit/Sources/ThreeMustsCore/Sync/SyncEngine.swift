@@ -95,8 +95,10 @@ public actor SyncEngine {
                     cursorRecord.plansUpdatedAtISO = remotePlansUpdated
                     outcome.plansRefreshed = true
                 }
-                _ = try? await refreshCatalogueAndMedia(in: context, progress: nil)
             }
+
+            // Always validate catalogue ETag so server-side content updates refresh automatically
+            _ = try? await refreshCatalogueAndMedia(in: context, progress: nil)
 
             try context.save()
             keepLooping = response.hasMore
@@ -146,7 +148,11 @@ public actor SyncEngine {
     ) async throws -> CataloguePayload? {
         let ctx = context ?? ModelContext(modelContainer)
         let existingCache = try ctx.fetch(FetchDescriptor<CatalogueCacheRecord>()).first
-        let fetched = try await transport.fetchCatalogue(ifNoneMatch: existingCache?.etag)
+        let decodedExisting: CataloguePayload? = existingCache.flatMap {
+            try? JSONDecoder().decode(CataloguePayload.self, from: $0.jsonData)
+        }
+        let ifNoneMatch = decodedExisting != nil ? existingCache?.etag : nil
+        let fetched = try await transport.fetchCatalogue(ifNoneMatch: ifNoneMatch)
 
         let payload: CataloguePayload
         if let fetched {
@@ -163,13 +169,13 @@ public actor SyncEngine {
             }
             try ctx.save()
             payload = fetched.payload
-        } else if let existingCache {
-            payload = try JSONDecoder().decode(CataloguePayload.self, from: existingCache.jsonData)
+        } else if let decodedExisting {
+            payload = decodedExisting
         } else {
             return nil
         }
 
-        let allImagePaths = Array(Set(payload.exercises.flatMap(\.images))).sorted()
+        let allImagePaths = Array(Set(payload.exercises.flatMap { $0.images.map(\.path) })).sorted()
         if !allImagePaths.isEmpty {
             for (idx, path) in allImagePaths.enumerated() {
                 if await !mediaCache.hasCachedImage(for: path) {

@@ -15,6 +15,18 @@ const FEDB_COMMIT = 'a304abf2afcf2d2e89db658431f2a1ae52b5ebf1';
 const REPDB_TARBALL_URL = `https://codeload.github.com/RepDB/exercise-dataset/tar.gz/${REPDB_COMMIT}`;
 const FEDB_TARBALL_URL = `https://codeload.github.com/yuhonas/free-exercise-db/tar.gz/${FEDB_COMMIT}`;
 
+type ImageRole = 'start' | 'peak' | 'other';
+
+interface ExerciseImage {
+  role: ImageRole;
+  path: string;
+}
+
+interface ExerciseMuscles {
+  primary: string[];
+  secondary: string[];
+}
+
 interface PoolEntry {
   id: string;
   source: 'repdb' | 'fedb';
@@ -43,8 +55,12 @@ interface StretchStep {
 interface CustomExercise {
   id: string;
   source: 'custom';
+  difficulty?: string;
   names: Record<string, string>;
+  description?: Record<string, string>;
   instructions: Record<string, string[]>;
+  tips?: Record<string, string[]>;
+  muscles?: ExerciseMuscles;
   is_unilateral?: boolean;
 }
 
@@ -64,9 +80,18 @@ interface RepDbExercise {
   name_en?: string;
   name_de?: string;
   name_es?: string;
+  description_en?: string;
+  description_de?: string;
+  description_es?: string;
   instructions_en?: string[];
   instructions_de?: string[];
   instructions_es?: string[];
+  tips_en?: string[];
+  tips_de?: string[];
+  tips_es?: string[];
+  primary_muscles?: string[];
+  secondary_muscles?: string[];
+  difficulty?: string;
   is_unilateral?: boolean;
   images?: {
     flat?: Record<string, string>;
@@ -76,6 +101,9 @@ interface RepDbExercise {
 interface FedbExercise {
   id: string;
   name: string;
+  level?: string;
+  primaryMuscles?: string[];
+  secondaryMuscles?: string[];
   instructions?: string[];
   images?: string[];
 }
@@ -84,8 +112,12 @@ interface NormalizedExercise {
   id: string;
   source: 'repdb' | 'fedb' | 'custom';
   names: Record<string, string>;
+  description: Record<string, string>;
   instructions: Record<string, string[]>;
-  images: string[];
+  tips: Record<string, string[]>;
+  muscles: ExerciseMuscles;
+  difficulty: string | null;
+  images: ExerciseImage[];
   is_unilateral: boolean;
   imageCopies: Array<{ src: string; destRel: string }>;
 }
@@ -140,19 +172,19 @@ function resolveContentDir(): string {
   return process.env.CONTENT_DIR ?? path.resolve(import.meta.dirname, '../../../content');
 }
 
-function buildLocalizedNames(
+function buildLocalizedText(
   en?: string,
   de?: string,
   es?: string
 ): Record<string, string> {
   const out: Record<string, string> = {};
-  if (en) out.en = en;
-  if (de) out.de = de;
-  if (es) out.es = es;
+  if (en && en.trim()) out.en = en.trim();
+  if (de && de.trim()) out.de = de.trim();
+  if (es && es.trim()) out.es = es.trim();
   return out;
 }
 
-function buildLocalizedInstructions(
+function buildLocalizedList(
   en?: string[],
   de?: string[],
   es?: string[]
@@ -162,6 +194,25 @@ function buildLocalizedInstructions(
   if (de && de.length > 0) out.de = de;
   if (es && es.length > 0) out.es = es;
   return out;
+}
+
+function roleForRepDbVariant(variant: string): ImageRole {
+  if (variant === 'start') return 'start';
+  if (variant === 'peak') return 'peak';
+  return 'other';
+}
+
+function orderedRepDbVariants(flat: Record<string, string>): Array<[string, string]> {
+  const entries = Object.entries(flat);
+  const rank = (key: string): number => {
+    if (key === 'start') return 0;
+    if (key === 'peak') return 1;
+    return 2;
+  };
+  return entries.sort(([a], [b]) => {
+    const diff = rank(a) - rank(b);
+    return diff !== 0 ? diff : a.localeCompare(b);
+  });
 }
 
 async function main(): Promise<void> {
@@ -234,7 +285,9 @@ async function main(): Promise<void> {
 
       const flatImages = found.images?.flat ?? {};
       const imageCopies: Array<{ src: string; destRel: string }> = [];
-      for (const [variant, relPath] of Object.entries(flatImages)) {
+      const images: ExerciseImage[] = [];
+
+      for (const [variant, relPath] of orderedRepDbVariants(flatImages)) {
         const srcPath = path.join(repdbDir, relPath);
         if (!(await exists(srcPath))) {
           throw new Error(`Missing image file for ${prefixedId}: ${srcPath}`);
@@ -242,18 +295,30 @@ async function main(): Promise<void> {
         const ext = path.extname(relPath) || '.webp';
         const destRel = path.posix.join('repdb', ref.rawId, `${variant}${ext}`);
         imageCopies.push({ src: srcPath, destRel });
+        images.push({ role: roleForRepDbVariant(variant), path: destRel });
       }
 
       exercisesToUpsert.push({
         id: prefixedId,
         source: 'repdb',
-        names: buildLocalizedNames(found.name_en, found.name_de, found.name_es),
-        instructions: buildLocalizedInstructions(
+        names: buildLocalizedText(found.name_en, found.name_de, found.name_es),
+        description: buildLocalizedText(
+          found.description_en,
+          found.description_de,
+          found.description_es
+        ),
+        instructions: buildLocalizedList(
           found.instructions_en,
           found.instructions_de,
           found.instructions_es
         ),
-        images: imageCopies.map((c) => c.destRel),
+        tips: buildLocalizedList(found.tips_en, found.tips_de, found.tips_es),
+        muscles: {
+          primary: found.primary_muscles ?? [],
+          secondary: found.secondary_muscles ?? [],
+        },
+        difficulty: found.difficulty ?? null,
+        images,
         is_unilateral: Boolean(found.is_unilateral),
         imageCopies,
       });
@@ -265,22 +330,32 @@ async function main(): Promise<void> {
       }
 
       const imageCopies: Array<{ src: string; destRel: string }> = [];
-      for (const relPath of found.images ?? []) {
+      const images: ExerciseImage[] = [];
+      for (const [index, relPath] of (found.images ?? []).entries()) {
         const srcPath = path.join(fedbDir, 'exercises', relPath);
         if (!(await exists(srcPath))) {
           throw new Error(`Missing image file for ${prefixedId}: ${srcPath}`);
         }
         const filename = path.basename(relPath);
         const destRel = path.posix.join('fedb', ref.rawId, filename);
+        const role: ImageRole = index === 0 ? 'start' : index === 1 ? 'peak' : 'other';
         imageCopies.push({ src: srcPath, destRel });
+        images.push({ role, path: destRel });
       }
 
       exercisesToUpsert.push({
         id: prefixedId,
         source: 'fedb',
-        names: buildLocalizedNames(found.name),
-        instructions: buildLocalizedInstructions(found.instructions),
-        images: imageCopies.map((c) => c.destRel),
+        names: buildLocalizedText(found.name),
+        description: {},
+        instructions: buildLocalizedList(found.instructions),
+        tips: {},
+        muscles: {
+          primary: found.primaryMuscles ?? [],
+          secondary: found.secondaryMuscles ?? [],
+        },
+        difficulty: found.level ?? null,
+        images,
         is_unilateral: false,
         imageCopies,
       });
@@ -300,7 +375,11 @@ async function main(): Promise<void> {
       id: `custom:${custom.id}`,
       source: 'custom',
       names: custom.names,
+      description: custom.description ?? {},
       instructions: custom.instructions,
+      tips: custom.tips ?? {},
+      muscles: custom.muscles ?? { primary: [], secondary: [] },
+      difficulty: custom.difficulty ?? null,
       images: [],
       is_unilateral: Boolean(custom.is_unilateral),
       imageCopies: [],
@@ -326,19 +405,29 @@ async function main(): Promise<void> {
 
     for (const ex of exercisesToUpsert) {
       await client.query(
-        `INSERT INTO exercises (id, source, names, instructions, images, is_unilateral)
-         VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6)
+        `INSERT INTO exercises (
+           id, source, names, description, instructions, tips, muscles, difficulty, images, is_unilateral
+         )
+         VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9::jsonb, $10)
          ON CONFLICT (id) DO UPDATE SET
            source = EXCLUDED.source,
            names = EXCLUDED.names,
+           description = EXCLUDED.description,
            instructions = EXCLUDED.instructions,
+           tips = EXCLUDED.tips,
+           muscles = EXCLUDED.muscles,
+           difficulty = EXCLUDED.difficulty,
            images = EXCLUDED.images,
            is_unilateral = EXCLUDED.is_unilateral`,
         [
           ex.id,
           ex.source,
           JSON.stringify(ex.names),
+          JSON.stringify(ex.description),
           JSON.stringify(ex.instructions),
+          JSON.stringify(ex.tips),
+          JSON.stringify(ex.muscles),
+          ex.difficulty,
           JSON.stringify(ex.images),
           ex.is_unilateral,
         ]

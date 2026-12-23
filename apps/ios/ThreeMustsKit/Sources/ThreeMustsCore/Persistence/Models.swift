@@ -346,12 +346,42 @@ public struct CataloguePayload: Codable, Sendable, Equatable {
     }
 }
 
+public struct CatalogueExerciseImage: Codable, Sendable, Equatable {
+    public enum Role: String, Codable, Sendable, Equatable {
+        case start
+        case peak
+        case other
+    }
+
+    public var role: Role
+    public var path: String
+
+    public init(role: Role, path: String) {
+        self.role = role
+        self.path = path
+    }
+}
+
+public struct CatalogueExerciseMuscles: Codable, Sendable, Equatable {
+    public var primary: [String]
+    public var secondary: [String]
+
+    public init(primary: [String] = [], secondary: [String] = []) {
+        self.primary = primary
+        self.secondary = secondary
+    }
+}
+
 public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var source: String
     public var names: [String: String]
+    public var description: [String: String]?
     public var instructions: [String: [String]]
-    public var images: [String]
+    public var tips: [String: [String]]?
+    public var muscles: CatalogueExerciseMuscles?
+    public var difficulty: String?
+    public var images: [CatalogueExerciseImage]
     public var isUnilateral: Bool
     public var block: Block?
     public var load: String?
@@ -360,7 +390,7 @@ public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
     public var equipment: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case id, source, names, instructions, images
+        case id, source, names, description, instructions, tips, muscles, difficulty, images
         case isUnilateral = "is_unilateral"
         case block, load, standing, emphasis, equipment
     }
@@ -369,8 +399,57 @@ public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
         names[language] ?? names["en"] ?? id
     }
 
+    public func localizedDescription(language: String = "en") -> String? {
+        let text = description?[language] ?? description?["en"]
+        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return text
+    }
+
     public func localizedInstructions(language: String = "en") -> [String] {
         instructions[language] ?? instructions["en"] ?? []
+    }
+
+    public func localizedTips(language: String = "en") -> [String] {
+        tips?[language] ?? tips?["en"] ?? []
+    }
+
+    public var startImage: CatalogueExerciseImage? {
+        images.first { $0.role == .start }
+    }
+
+    public var peakImage: CatalogueExerciseImage? {
+        images.first { $0.role == .peak }
+    }
+
+    public var primaryThumbnailPath: String? {
+        startImage?.path ?? images.first?.path
+    }
+
+    public var customSymbolName: String? {
+        switch id {
+        case "custom:exhale-reset", "exhale-reset":
+            return "lungs.fill"
+        case "custom:wall-angel", "wall-angel":
+            return "figure.arms.open"
+        default:
+            return nil
+        }
+    }
+
+    public var difficultyLabel: String? {
+        guard let difficulty, !difficulty.isEmpty else { return nil }
+        return difficulty.prefix(1).uppercased() + difficulty.dropFirst().lowercased()
+    }
+
+    public var loadLabel: String? {
+        switch load {
+        case "H": return "High load"
+        case "M": return "Medium load"
+        case "L": return "Low load"
+        default: return nil
+        }
     }
 }
 
@@ -403,6 +482,7 @@ public struct CatalogueStretchStep: Codable, Sendable, Equatable, Identifiable {
 
 public struct CatalogueMeditations: Codable, Sendable, Equatable {
     public var warning: String?
+    public var warnings: [String: String]?
     public var segments: CatalogueMeditationSegments?
     public var openers: [CatalogueMeditationOpener]?
     public var practices: [CatalogueMeditationPractice]?
@@ -417,6 +497,14 @@ public struct CatalogueMeditationSegment: Codable, Sendable, Equatable {
     public var seconds: Int
     public var title: String
     public var guidance: String
+    public var cues: [String: [String]]?
+}
+
+public struct CatalogueMeditationOpenerCues: Codable, Sendable, Equatable {
+    public var inhale: String
+    public var holdIn: String
+    public var exhale: String
+    public var holdOut: String
 }
 
 public struct CatalogueMeditationOpener: Codable, Sendable, Equatable, Identifiable {
@@ -427,6 +515,7 @@ public struct CatalogueMeditationOpener: Codable, Sendable, Equatable, Identifia
     public var phases: CatalogueBreathingPhases
     public var noHolds: CatalogueBreathingVariant?
     public var guidance: String?
+    public var cues: [String: CatalogueMeditationOpenerCues]?
 }
 
 public struct CatalogueBreathingVariant: Codable, Sendable, Equatable {
@@ -444,11 +533,38 @@ public struct CatalogueBreathingPhases: Codable, Sendable, Equatable {
     public var holdOut: Int
 }
 
+public struct CatalogueMeditationAreaScript: Codable, Sendable, Equatable {
+    public var id: String
+    public var label: String
+    public var cues: [String]
+}
+
+public struct CatalogueMeditationPracticeScript: Codable, Sendable, Equatable {
+    public var intro: [String]?
+    public var body: [String]?
+    public var `return`: [String]?
+    public var closing: [String]?
+    public var areas: [CatalogueMeditationAreaScript]?
+}
+
 public struct CatalogueMeditationPractice: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    public var names: [String: String]?
+    public var description: String?
+    public var descriptions: [String: String]?
+    public var icon: String?
     public var style: String
     public var areas: [String]?
     public var maxCount: Int?
     public var guidance: [String]
+    public var script: [String: CatalogueMeditationPracticeScript]?
+
+    public func localizedName(language: String = "en") -> String {
+        names?[language] ?? names?["en"] ?? name
+    }
+
+    public func localizedDescription(language: String = "en") -> String {
+        descriptions?[language] ?? descriptions?["en"] ?? description ?? guidance.first ?? ""
+    }
 }

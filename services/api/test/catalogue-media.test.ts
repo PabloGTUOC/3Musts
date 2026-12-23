@@ -48,10 +48,32 @@ describe('Catalogue and media endpoints', () => {
     await fs.writeFile(path.join(tempRoot, 'secret.txt'), 'top-secret');
 
     await db.pool.query(
-      `INSERT INTO exercises (id, source, names, instructions, images, is_unilateral)
+      `INSERT INTO exercises (id, source, names, description, instructions, tips, muscles, difficulty, images, is_unilateral)
        VALUES
-         ('repdb:push-up', 'repdb', '{"en":"Push-Up"}'::jsonb, '{"en":["Lower chest."]}'::jsonb, '["repdb/push-up/main.webp"]'::jsonb, false),
-         ('custom:exhale-reset', 'custom', '{"en":"Exhale Reset"}'::jsonb, '{"en":["Breathe out."]}'::jsonb, '[]'::jsonb, false)`
+         (
+           'repdb:push-up',
+           'repdb',
+           '{"en":"Push-Up"}'::jsonb,
+           '{"en":"Classic upper-body push."}'::jsonb,
+           '{"en":["Lower chest."]}'::jsonb,
+           '{"en":["Keep core braced."]}'::jsonb,
+           '{"primary":["pectoralis_major"],"secondary":["triceps_brachii"]}'::jsonb,
+           'beginner',
+           '[{"role":"start","path":"repdb/push-up/start.webp"},{"role":"peak","path":"repdb/push-up/peak.webp"}]'::jsonb,
+           false
+         ),
+         (
+           'custom:exhale-reset',
+           'custom',
+           '{"en":"Exhale Reset"}'::jsonb,
+           '{"en":"Gentle breathing reset."}'::jsonb,
+           '{"en":["Breathe out."]}'::jsonb,
+           '{"en":["Relax your jaw."]}'::jsonb,
+           '{"primary":["transverse_abdominis"],"secondary":[]}'::jsonb,
+           'beginner',
+           '[]'::jsonb,
+           false
+         )`
     );
     await db.pool.query(
       `INSERT INTO pool_items (exercise_id, block, load, standing, emphasis, equipment)
@@ -118,6 +140,14 @@ describe('Catalogue and media endpoints', () => {
       block: 'upper',
       load: 'H',
       standing: false,
+      difficulty: 'beginner',
+      description: { en: 'Classic upper-body push.' },
+      tips: { en: ['Keep core braced.'] },
+      muscles: { primary: ['pectoralis_major'], secondary: ['triceps_brachii'] },
+      images: [
+        { role: 'start', path: 'repdb/push-up/start.webp' },
+        { role: 'peak', path: 'repdb/push-up/peak.webp' },
+      ],
       equipment: [],
     });
     expect(parsed.stretch_sets).toHaveProperty('A');

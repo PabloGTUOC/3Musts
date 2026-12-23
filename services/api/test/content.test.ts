@@ -85,6 +85,53 @@ describe('content/stretches.json', () => {
   });
 });
 
+describe('content/meditations.json', () => {
+  interface MeditationsFile {
+    warning: string;
+    warnings: Record<string, string>;
+    segments: {
+      settle: { seconds: number; cues: Record<string, string[]> };
+      close: { seconds: number; cues: Record<string, string[]> };
+    };
+    openers: Array<{
+      id: string;
+      seconds: number;
+      cues: Record<string, Record<string, string>>;
+    }>;
+    practices: Array<{
+      id: string;
+      name: string;
+      description: string;
+      icon: string;
+      script: Record<string, Record<string, unknown>>;
+    }>;
+  }
+
+  const meditations = readJson<MeditationsFile>('meditations.json');
+
+  it('defines all 5 practices with EN/ES/DE scripts and settle/close/opener cues', () => {
+    expect(meditations.practices.map((p) => p.id)).toEqual([
+      'breath_observation',
+      'body_scan',
+      'breath_counting',
+      'loving_kindness',
+      'focus_reset',
+    ]);
+
+    for (const lang of ['en', 'es', 'de']) {
+      expect(meditations.warnings[lang]).toBeTruthy();
+      expect(meditations.segments.settle.cues[lang].length).toBeGreaterThanOrEqual(2);
+      expect(meditations.segments.close.cues[lang].length).toBeGreaterThanOrEqual(2);
+      for (const opener of meditations.openers) {
+        expect(opener.cues[lang].inhale).toBeTruthy();
+      }
+      for (const practice of meditations.practices) {
+        expect(practice.script[lang]).toBeDefined();
+      }
+    }
+  });
+});
+
 describe('content/pools.json', () => {
   const pools = readJson<PoolsFile>('pools.json');
 

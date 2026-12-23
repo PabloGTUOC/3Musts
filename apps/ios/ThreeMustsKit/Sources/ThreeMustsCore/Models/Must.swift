@@ -34,6 +34,8 @@ public enum MeditationPracticeKind: String, Codable, CaseIterable, Sendable, Ide
     case breathObservation = "breath_observation"
     case bodyScan = "body_scan"
     case breathCounting = "breath_counting"
+    case lovingKindness = "loving_kindness"
+    case focusReset = "focus_reset"
 
     public var id: String { rawValue }
 
@@ -42,14 +44,18 @@ public enum MeditationPracticeKind: String, Codable, CaseIterable, Sendable, Ide
         case .breathObservation: return "Breath observation"
         case .bodyScan: return "Body scan"
         case .breathCounting: return "Breath counting"
+        case .lovingKindness: return "Loving-kindness"
+        case .focusReset: return "Focus reset"
         }
     }
 
     public var subtitle: String {
         switch self {
         case .breathObservation: return "Notice each breath at the nostrils or belly"
-        case .bodyScan: return "Move attention slowly from feet to face"
-        case .breathCounting: return "Count each out-breath from 1 to 10"
+        case .bodyScan: return "Move attention steadily from your feet to your face"
+        case .breathCounting: return "Count each out-breath lightly from 1 to 10"
+        case .lovingKindness: return "Offer warm wishes to yourself and outward to everyone"
+        case .focusReset: return "Land, name what is on your mind, and return clearly"
         }
     }
 
@@ -58,6 +64,8 @@ public enum MeditationPracticeKind: String, Codable, CaseIterable, Sendable, Ide
         case .breathObservation: return "wind"
         case .bodyScan: return "figure.stand"
         case .breathCounting: return "number.circle"
+        case .lovingKindness: return "heart.fill"
+        case .focusReset: return "scope"
         }
     }
 }

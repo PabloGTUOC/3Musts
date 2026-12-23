@@ -503,7 +503,7 @@ describe('Sync engine semantics, cut-off, concurrency, and isolation', () => {
             id: validId,
             local_date: '2027-01-16',
             timezone: 'Europe/Madrid',
-            practice: 'body_scan',
+            practice: 'loving_kindness',
             seconds: 300,
             started_at: '2027-01-16T08:00:00+01:00',
             ended_at: '2027-01-16T08:05:00+01:00',

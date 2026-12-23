@@ -59,13 +59,20 @@ public enum StretchSegmentKind: Sendable, Equatable {
         focus: [String],
         side: StretchSide?,
         cue: String?,
-        imagePaths: [String]
+        imagePaths: [String],
+        instructions: [String],
+        tips: [String],
+        customSymbol: String?
     )
     case transition(
         nextStepIndex: Int,
+        nextExerciseId: String,
         nextName: String,
+        nextFocus: [String],
         nextSide: StretchSide?,
-        nextImagePaths: [String]
+        nextImagePaths: [String],
+        nextInstructions: [String],
+        nextCustomSymbol: String?
     )
 }
 
@@ -81,8 +88,15 @@ public struct StretchTimelineSegment: Identifiable, Sendable, Equatable {
 
     public var stepIndex: Int {
         switch kind {
-        case .work(let idx, _, _, _, _, _, _): return idx
-        case .transition(let nextIdx, _, _, _): return nextIdx
+        case .work(let idx, _, _, _, _, _, _, _, _, _): return idx
+        case .transition(let nextIdx, _, _, _, _, _, _, _): return nextIdx
+        }
+    }
+
+    public var exerciseId: String {
+        switch kind {
+        case .work(_, let exId, _, _, _, _, _, _, _, _): return exId
+        case .transition(_, let nextExId, _, _, _, _, _, _): return nextExId
         }
     }
 }
@@ -112,16 +126,23 @@ public struct StretchTimeline: Sendable, Equatable {
             let exercise = exercisesById[exId]
             let name = exercise?.localizedName(language: language)
                 ?? step.id.replacingOccurrences(of: "-", with: " ").capitalized
-            let images = exercise?.images ?? []
+            let images = exercise?.images.map(\.path) ?? []
+            let instructions = exercise?.localizedInstructions(language: language) ?? []
+            let tips = exercise?.localizedTips(language: language) ?? []
+            let customSymbol = exercise?.customSymbolName
 
             if index > 0 && transitionDur > 0 {
                 built.append(StretchTimelineSegment(
                     id: segId,
                     kind: .transition(
                         nextStepIndex: index,
+                        nextExerciseId: exId,
                         nextName: name,
+                        nextFocus: step.focus,
                         nextSide: step.perSide ? .left : nil,
-                        nextImagePaths: images
+                        nextImagePaths: images,
+                        nextInstructions: instructions,
+                        nextCustomSymbol: customSymbol
                     ),
                     duration: transitionDur
                 ))
@@ -138,7 +159,10 @@ public struct StretchTimeline: Sendable, Equatable {
                         focus: step.focus,
                         side: .left,
                         cue: step.cue,
-                        imagePaths: images
+                        imagePaths: images,
+                        instructions: instructions,
+                        tips: tips,
+                        customSymbol: customSymbol
                     ),
                     duration: TimeInterval(step.seconds)
                 ))
@@ -149,9 +173,13 @@ public struct StretchTimeline: Sendable, Equatable {
                         id: segId,
                         kind: .transition(
                             nextStepIndex: index,
+                            nextExerciseId: exId,
                             nextName: name,
+                            nextFocus: step.focus,
                             nextSide: .right,
-                            nextImagePaths: images
+                            nextImagePaths: images,
+                            nextInstructions: instructions,
+                            nextCustomSymbol: customSymbol
                         ),
                         duration: transitionDur
                     ))
@@ -167,7 +195,10 @@ public struct StretchTimeline: Sendable, Equatable {
                         focus: step.focus,
                         side: .right,
                         cue: step.cue,
-                        imagePaths: images
+                        imagePaths: images,
+                        instructions: instructions,
+                        tips: tips,
+                        customSymbol: customSymbol
                     ),
                     duration: TimeInterval(step.seconds)
                 ))
@@ -182,7 +213,10 @@ public struct StretchTimeline: Sendable, Equatable {
                         focus: step.focus,
                         side: nil,
                         cue: step.cue,
-                        imagePaths: images
+                        imagePaths: images,
+                        instructions: instructions,
+                        tips: tips,
+                        customSymbol: customSymbol
                     ),
                     duration: TimeInterval(step.seconds)
                 ))
@@ -265,13 +299,17 @@ public struct MeditationTimeline: Sendable, Equatable {
         practice: MeditationPracticeKind,
         opener: MeditationOpenerKind,
         breathHolds: Bool,
-        catalogue: CatalogueMeditations?
+        catalogue: CatalogueMeditations?,
+        language: String = "en"
     ) {
         self.totalTargetSeconds = targetSeconds
         self.practice = practice
         self.opener = opener
         self.breathHolds = breathHolds
-        self.dizzinessWarning = catalogue?.warning ?? "Return to normal breathing if you feel dizzy."
+        self.dizzinessWarning = catalogue?.warnings?[language]
+            ?? catalogue?.warnings?["en"]
+            ?? catalogue?.warning
+            ?? "Return to normal breathing if you feel dizzy."
 
         let settleSeconds = catalogue?.segments?.settle?.seconds ?? 30
         let closeSeconds = catalogue?.segments?.close?.seconds ?? 30

@@ -2,12 +2,26 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import type pg from 'pg';
 import { sha256Hex } from '../utils/crypto.js';
 
+interface ExerciseImage {
+  role: 'start' | 'peak' | 'other';
+  path: string;
+}
+
+interface ExerciseMuscles {
+  primary: string[];
+  secondary: string[];
+}
+
 interface ExerciseCatalogueRow {
   id: string;
   source: 'repdb' | 'fedb' | 'custom';
   names: Record<string, string>;
+  description: Record<string, string>;
   instructions: Record<string, string[]>;
-  images: string[];
+  tips: Record<string, string[]>;
+  muscles: ExerciseMuscles;
+  difficulty: string | null;
+  images: ExerciseImage[];
   is_unilateral: boolean;
   block: 'legs' | 'core' | 'upper' | null;
   load: 'H' | 'M' | 'L' | null;
@@ -46,7 +60,8 @@ export function createCatalogueRouter(pool: pg.Pool, authenticate: RequestHandle
   router.get('/', authenticate, async (req: Request, res: Response) => {
     const [exerciseRes, stretchRes, meditationRes] = await Promise.all([
       pool.query<ExerciseCatalogueRow>(
-        `SELECT e.id, e.source, e.names, e.instructions, e.images, e.is_unilateral,
+        `SELECT e.id, e.source, e.names, e.description, e.instructions, e.tips,
+                e.muscles, e.difficulty, e.images, e.is_unilateral,
                 p.block, p.load, p.standing, p.emphasis, p.equipment
          FROM exercises e
          LEFT JOIN pool_items p ON p.exercise_id = e.id
@@ -69,8 +84,12 @@ export function createCatalogueRouter(pool: pg.Pool, authenticate: RequestHandle
         id: row.id,
         source: row.source,
         names: row.names,
+        description: row.description ?? {},
         instructions: row.instructions,
-        images: row.images,
+        tips: row.tips ?? {},
+        muscles: row.muscles ?? { primary: [], secondary: [] },
+        difficulty: row.difficulty ?? null,
+        images: row.images ?? [],
         is_unilateral: row.is_unilateral,
       };
       if (row.block !== null) {

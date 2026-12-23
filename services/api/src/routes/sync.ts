@@ -33,12 +33,19 @@ interface StretchSessionInput {
   device: string;
 }
 
+type MeditationPractice =
+  | 'breath_observation'
+  | 'body_scan'
+  | 'breath_counting'
+  | 'loving_kindness'
+  | 'focus_reset';
+
 interface MeditationSessionInput {
   type: 'meditation_session';
   id: string;
   local_date: string;
   timezone: string;
-  practice: 'breath_observation' | 'body_scan' | 'breath_counting';
+  practice: MeditationPractice;
   seconds: number;
   started_at: string;
   ended_at: string;
@@ -75,7 +82,7 @@ interface PullRow {
   reps: number | null;
   set_name: 'A' | 'B' | null;
   active_seconds: number | null;
-  practice: 'breath_observation' | 'body_scan' | 'breath_counting' | null;
+  practice: MeditationPractice | null;
   seconds: number | null;
   started_at: Date | null;
   ended_at: Date | null;

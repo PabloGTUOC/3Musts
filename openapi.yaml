@@ -812,7 +812,7 @@ components:
 
     MeditationPractice:
       type: string
-      enum: [breath_observation, body_scan, breath_counting]
+      enum: [breath_observation, body_scan, breath_counting, loving_kindness, focus_reset]
 
     SyncEventType:
       type: string
@@ -1410,9 +1410,32 @@ components:
           items:
             type: string
 
+    ExerciseImage:
+      type: object
+      required: [role, path]
+      properties:
+        role:
+          type: string
+          enum: [start, peak, other]
+        path:
+          type: string
+
+    ExerciseMuscles:
+      type: object
+      required: [primary, secondary]
+      properties:
+        primary:
+          type: array
+          items:
+            type: string
+        secondary:
+          type: array
+          items:
+            type: string
+
     Exercise:
       type: object
-      required: [id, source, names, instructions, images, is_unilateral]
+      required: [id, source, names, description, instructions, tips, muscles, images, is_unilateral]
       properties:
         id:
           type: string
@@ -1421,12 +1444,20 @@ components:
           enum: [repdb, fedb, custom]
         names:
           $ref: "#/components/schemas/LocalizedText"
+        description:
+          $ref: "#/components/schemas/LocalizedText"
         instructions:
           $ref: "#/components/schemas/LocalizedInstructions"
+        tips:
+          $ref: "#/components/schemas/LocalizedInstructions"
+        muscles:
+          $ref: "#/components/schemas/ExerciseMuscles"
+        difficulty:
+          type: [string, "null"]
         images:
           type: array
           items:
-            type: string
+            $ref: "#/components/schemas/ExerciseImage"
         is_unilateral:
           type: boolean
         block:

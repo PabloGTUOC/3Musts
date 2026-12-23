@@ -1,6 +1,12 @@
 import SwiftUI
 import ThreeMustsKit
 
+private struct ExerciseDetailSelection: Identifiable {
+    let id = UUID()
+    let exercise: CatalogueExercise
+    let block: Block
+}
+
 struct TodayView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -12,6 +18,7 @@ struct TodayView: View {
     @State private var showCustomRepSheet = false
     @State private var showStretchPlayer = false
     @State private var showMeditationFlow = false
+    @State private var detailSelection: ExerciseDetailSelection?
     @State private var selectedPractice: MeditationPracticeKind = .breathCounting
 
     @State private var repPulse = 0
@@ -61,6 +68,17 @@ struct TodayView: View {
             AboutView()
                 .environment(store)
         }
+        .sheet(item: $detailSelection) { item in
+            ExerciseDetailSheet(
+                exercise: item.exercise,
+                block: item.block,
+                accentColor: Theme.Colors.color(for: item.block),
+                targetReps: store.evaluation.move.targetReps
+            )
+            .environment(store)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         .sheet(isPresented: $showCustomRepSheet) {
             CustomRepSheet(
                 block: selectedBlock,
@@ -90,6 +108,7 @@ struct TodayView: View {
             MeditationFlowView(
                 targetSeconds: store.evaluation.meditate.targetSeconds,
                 breathHolds: store.breathHolds,
+                language: store.language,
                 catalogue: store.catalogue?.meditations,
                 selectedPractice: $selectedPractice
             ) { practice, seconds, startedAt, endedAt in
@@ -438,89 +457,118 @@ struct TodayView: View {
         let tint = Theme.Colors.color(for: block)
         let textTint = Theme.Colors.textColor(for: block)
 
-        return Button {
-            withAnimation(Theme.Motion.ringAnimation(reduceMotion: reduceMotion)) {
-                selectedBlock = block
-            }
-            Haptics.impact(.light)
-        } label: {
-            VStack(spacing: Theme.Spacing.sm) {
-                ZStack(alignment: .topTrailing) {
-                    ZStack {
-                        ProgressRingView(
-                            progress: progress,
-                            color: tint,
-                            lineWidth: 6
-                        )
-                        .frame(width: 68, height: 68)
-
-                        CachedExerciseImage(
-                            relativePath: exercise?.images.first,
-                            fallbackSymbol: Theme.Symbols.move,
-                            accentColor: tint
-                        )
-                        .frame(width: 52, height: 52)
-                        .clipShape(Circle())
-                    }
-
-                    if exercise?.isUnilateral == true {
-                        Text("L+R")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(tint))
-                            .offset(x: 4, y: -2)
-                    }
+        return ZStack(alignment: .topTrailing) {
+            Button {
+                withAnimation(Theme.Motion.ringAnimation(reduceMotion: reduceMotion)) {
+                    selectedBlock = block
                 }
+                Haptics.impact(.light)
+            } label: {
+                VStack(spacing: Theme.Spacing.sm) {
+                    ZStack(alignment: .topLeading) {
+                        ZStack {
+                            ProgressRingView(
+                                progress: progress,
+                                color: tint,
+                                lineWidth: 6
+                            )
+                            .frame(width: 68, height: 68)
 
-                Text(exercise?.localizedName(language: store.language) ?? block.displayName)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Theme.Colors.primaryText)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(height: 34, alignment: .top)
+                            CachedExerciseImage(
+                                relativePath: exercise?.primaryThumbnailPath,
+                                fallbackSymbol: Theme.Symbols.move,
+                                accentColor: tint
+                            )
+                            .frame(width: 52, height: 52)
+                            .clipShape(Circle())
+                        }
 
-                VStack(spacing: 2) {
-                    Text("\(reps)/\(target)")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .foregroundStyle(reps >= target ? textTint : Theme.Colors.secondaryText)
+                        if exercise?.isUnilateral == true {
+                            Text("L+R")
+                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(tint))
+                                .offset(x: -4, y: -2)
+                        }
+                    }
 
-                    if overflow > 0 {
-                        Text("+\(overflow)")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                    Text(exercise?.localizedName(language: store.language) ?? block.displayName)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.Colors.primaryText)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .frame(height: 34, alignment: .top)
+
+                    VStack(spacing: 2) {
+                        Text("\(reps)/\(target)")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(textTint)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(tint.opacity(0.16)))
-                    } else {
-                        Text(block.displayName.uppercased())
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.Colors.secondaryText.opacity(0.75))
+                            .contentTransition(.numericText())
+                            .foregroundStyle(reps >= target ? textTint : Theme.Colors.secondaryText)
+
+                        if overflow > 0 {
+                            Text("+\(overflow)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(textTint)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Capsule().fill(tint.opacity(0.16)))
+                        } else {
+                            Text(block.displayName.uppercased())
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.Colors.secondaryText.opacity(0.75))
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                        .fill(isSelected ? tint.opacity(0.08) : Theme.Colors.surfaceSubtle.opacity(0.6))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                        .strokeBorder(isSelected ? tint : Color.clear, lineWidth: 2)
+                        .allowsHitTesting(false)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
+                .scaleEffect(isSelected && !reduceMotion ? 1.02 : 1.0)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 6)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
-                    .fill(isSelected ? tint.opacity(0.08) : Theme.Colors.surfaceSubtle.opacity(0.6))
+            .buttonStyle(.plain)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45)
+                    .onEnded { _ in
+                        openExerciseDetail(for: block)
+                    }
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
-                    .strokeBorder(isSelected ? tint : Color.clear, lineWidth: 2)
-                    .allowsHitTesting(false)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
-            .scaleEffect(isSelected && !reduceMotion ? 1.02 : 1.0)
+            .accessibilityLabel("\(block.displayName): \(reps) of \(target) reps")
+            .accessibilityIdentifier("block_\(block.rawValue)")
+
+            if exercise != nil {
+                Button {
+                    openExerciseDetail(for: block)
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.Colors.secondaryText.opacity(0.85))
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("How to do \(exercise?.localizedName(language: store.language) ?? block.displayName)")
+                .accessibilityIdentifier("move_info_\(block.rawValue)")
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(block.displayName): \(reps) of \(target) reps")
-        .accessibilityIdentifier("block_\(block.rawValue)")
+    }
+
+    private func openExerciseDetail(for block: Block) {
+        guard let ex = store.exercise(for: block) else { return }
+        Haptics.impact(.light)
+        detailSelection = ExerciseDetailSelection(exercise: ex, block: block)
     }
 
     // MARK: - Stretch & Meditate Cards

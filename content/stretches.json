@@ -6,29 +6,114 @@
     "exhale-reset": {
       "id": "exhale-reset",
       "source": "custom",
+      "difficulty": "beginner",
       "names": {
-        "en": "Exhale Reset"
+        "en": "Exhale Reset",
+        "es": "Reinicio con exhalación",
+        "de": "Ausatem-Reset"
+      },
+      "description": {
+        "en": "A gentle supine breathing drill that uses a full, unhurried exhale to release lower-back tension and settle the rib cage before stretching.",
+        "es": "Un ejercicio suave boca arriba que utiliza una exhalación lenta y completa para relajar la zona lumbar y asentar las costillas antes de estirar.",
+        "de": "Eine sanfte Atemübung in Rückenlage, die über ein langsames, vollständiges Ausatmen den unteren Rücken entspannt und den Brustkorb absenkt."
       },
       "instructions": {
         "en": [
           "Lie on your back with hips and knees at 90 degrees and feet on a wall or chair.",
           "Breathe in quietly through the nose.",
-          "Breathe out slowly and fully, letting the lower ribs drop. Keep the lower back heavy."
+          "Breathe out slowly and fully, letting the lower ribs drop.",
+          "Keep the lower back heavy against the floor."
+        ],
+        "es": [
+          "Túmbate boca arriba con caderas y rodillas a 90 grados y los pies sobre una pared o silla.",
+          "Inhala suavemente por la nariz.",
+          "Exhala lento y por completo, dejando caer las costillas inferiores.",
+          "Mantén la zona lumbar pesada contra el suelo."
+        ],
+        "de": [
+          "Lege dich auf den Rücken, Hüften und Knie im 90-Grad-Winkel, Füße an einer Wand oder auf einem Stuhl.",
+          "Atme ruhig durch die Nase ein.",
+          "Atme langsam und vollständig aus und lass die unteren Rippen sinken.",
+          "Halte den unteren Rücken schwer am Boden."
         ]
+      },
+      "tips": {
+        "en": [
+          "Pause for a soft beat at the end of the exhale before breathing in again.",
+          "Keep your neck and jaw relaxed; the effort belongs only to the quiet exhale.",
+          "If your lower back arches off the floor, press your heels lightly down into the chair or wall."
+        ],
+        "es": [
+          "Haz una breve pausa al final de la exhalación antes de volver a inhalar.",
+          "Mantén el cuello y la mandíbula relajados; el esfuerzo está solo en exhalar suave.",
+          "Si se arquea la zona lumbar, presiona suavemente los talones contra la silla o la pared."
+        ],
+        "de": [
+          "Mache am Ende der Ausatmung eine kurze, ruhige Pause, bevor du wieder einatmest.",
+          "Lass Nacken und Kiefer locker; die Arbeit geschieht allein durch das ruhige Ausatmen.",
+          "Wenn sich der untere Rücken hebt, drücke die Fersen leicht gegen Stuhl oder Wand."
+        ]
+      },
+      "muscles": {
+        "primary": ["transverse_abdominis"],
+        "secondary": ["obliques", "rectus_abdominis"]
       },
       "is_unilateral": false
     },
     "wall-angel": {
       "id": "wall-angel",
       "source": "custom",
+      "difficulty": "beginner",
       "names": {
-        "en": "Wall Angel"
+        "en": "Wall Angel",
+        "es": "Ángel en la pared",
+        "de": "Wandengel"
+      },
+      "description": {
+        "en": "A controlled shoulder-mobility slide against a wall that opens the chest and upper back while training the rib cage to stay anchored.",
+        "es": "Un deslizamiento controlado de hombros contra la pared que abre el pecho y la parte alta de la espalda manteniendo las costillas estables.",
+        "de": "Eine kontrollierte Schultermobilitätsübung an der Wand, die Brust und oberen Rücken öffnet und den Brustkorb stabil hält."
       },
       "instructions": {
         "en": [
           "Stand with your back against a wall and arms in a goalpost shape.",
-          "Slide the arms up only as far as the lower ribs stay down, then slide back."
+          "Keep your lower ribs gently tucked down and your lower back close to the wall.",
+          "Slide the arms up only as far as the lower ribs stay down.",
+          "Slide back down smoothly to the goalpost position."
+        ],
+        "es": [
+          "Ponte de pie con la espalda contra la pared y los brazos en forma de portería.",
+          "Mantén las costillas bajas recogidas y la zona lumbar cerca de la pared.",
+          "Desliza los brazos hacia arriba solo hasta donde las costillas sigan abajo.",
+          "Vuelve a deslizar suavemente hasta la posición inicial."
+        ],
+        "de": [
+          "Stelle dich mit dem Rücken an eine Wand, die Arme in U-Form.",
+          "Halte die unteren Rippen sanft unten und den unteren Rücken nah an der Wand.",
+          "Schiebe die Arme nur so weit nach oben, wie die unteren Rippen unten bleiben.",
+          "Gleite kontrolliert zurück in die Ausgangsposition."
         ]
+      },
+      "tips": {
+        "en": [
+          "Step your feet 15–20 cm away from the wall and soften your knees if your back wants to arch.",
+          "Stop the upward slide the moment your ribs flare or your wrists lift away.",
+          "Exhale slowly as you slide up to keep your shoulders away from your ears."
+        ],
+        "es": [
+          "Separa los pies 15–20 cm de la pared y flexiona un poco las rodillas si se arquea la espalda.",
+          "Detén la subida en cuanto las costillas se abran o las muñecas se despeguen.",
+          "Exhala despacio al subir los brazos para alejar los hombros de las orejas."
+        ],
+        "de": [
+          "Stelle die Füße 15–20 cm von der Wand weg und beuge die Knie leicht, falls der Rücken ausweicht.",
+          "Stoppe die Aufwärtsbewegung, sobald die Rippen aufklappen oder die Handgelenke abheben.",
+          "Atme beim Hochschieben langsam aus, damit die Schultern weg von den Ohren bleiben."
+        ]
+      },
+      "muscles": {
+        "primary": ["trapezius", "posterior_deltoid"],
+        "secondary": ["serratus_anterior", "anterior_deltoid"]
       },
       "is_unilateral": false
     }

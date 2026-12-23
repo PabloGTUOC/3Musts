@@ -5,19 +5,29 @@ import UIKit
 struct MeditationFlowView: View {
     let targetSeconds: Int
     let breathHolds: Bool
+    var language: String = "en"
     let catalogue: CatalogueMeditations?
     @Binding var selectedPractice: MeditationPracticeKind
     let onFinish: (MeditationPracticeKind, Int, Date, Date) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("meditation_voice_guidance_enabled") private var voiceGuidanceEnabled: Bool = true
+
     @State private var selectedOpener: MeditationOpenerKind = .box
     @State private var phase: FlowPhase = .setup
     @State private var timer = ActiveIntervalTimer()
     @State private var timeline: MeditationTimeline?
+    @State private var guidanceCues: [GuidanceSchedule.Cue] = []
+    @State private var nextCueIndex = 0
+    @State private var displayedCueText: String = ""
+    @State private var displayedCueExpiresAt: TimeInterval = 0
+    @State private var isCueVisible = false
     @State private var lastSegmentId: Int?
     @State private var loggedOnce = false
     @State private var finalElapsedSeconds = 0
     @State private var showEndEarlyConfirm = false
+
+    @State private var speechPlayer = MeditationSpeechPlayer()
 
     private enum FlowPhase {
         case setup
@@ -47,6 +57,7 @@ struct MeditationFlowView: View {
         }
         .preferredColorScheme(.dark)
         .onDisappear {
+            speechPlayer.stop()
             UIApplication.shared.isIdleTimerDisabled = false
         }
     }
@@ -55,9 +66,10 @@ struct MeditationFlowView: View {
 
     private var setupView: some View {
         let minutes = max(1, targetSeconds / 60)
+        let hasEnhanced = MeditationSpeechPlayer.hasEnhancedVoice(for: language)
 
         return ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                 HStack {
                     Button {
                         dismiss()
@@ -81,36 +93,41 @@ struct MeditationFlowView: View {
                         .background(Capsule().fill(Theme.Colors.meditate.opacity(0.20)))
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Meditate")
-                        .font(Theme.Typography.screenTitle)
+                        .font(Theme.Typography.title)
                         .foregroundStyle(.white)
-                    Text("Choose a practice and opening breath.")
-                        .font(Theme.Typography.roundedBody)
+                    Text("Choose a practice, voice guidance, and opening breath.")
+                        .font(Theme.Typography.caption)
                         .foregroundStyle(Color.white.opacity(0.7))
                 }
 
-                // 3 practice cards
-                VStack(spacing: Theme.Spacing.md) {
+                // 5 practice cards
+                VStack(spacing: 10) {
                     ForEach(MeditationPracticeKind.allCases) { practice in
                         let selected = selectedPractice == practice
+                        let catPractice = catalogue?.practices?.first { $0.id == practice.rawValue }
+                        let title = catPractice?.localizedName(language: language) ?? practice.displayName
+                        let line = catPractice?.localizedDescription(language: language) ?? practice.subtitle
+                        let symbol = catPractice?.icon ?? practice.symbolName
+
                         Button {
                             selectedPractice = practice
                             Haptics.impact(.light)
                         } label: {
-                            HStack(spacing: Theme.Spacing.lg) {
-                                Image(systemName: practice.symbolName)
-                                    .font(.system(size: 24, weight: .semibold))
+                            HStack(spacing: Theme.Spacing.md) {
+                                Image(systemName: symbol)
+                                    .font(.system(size: 20, weight: .semibold))
                                     .symbolRenderingMode(.hierarchical)
                                     .foregroundStyle(selected ? .white : Theme.Colors.meditate)
-                                    .frame(width: 40)
+                                    .frame(width: 32)
 
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(practice.displayName)
-                                        .font(Theme.Typography.cardTitle)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(title)
+                                        .font(.system(.headline, design: .rounded, weight: .semibold))
                                         .foregroundStyle(.white)
-                                    Text(practice.subtitle)
-                                        .font(Theme.Typography.caption)
+                                    Text(line)
+                                        .font(.caption)
                                         .foregroundStyle(Color.white.opacity(0.72))
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -121,22 +138,60 @@ struct MeditationFlowView: View {
                                     .font(.title3)
                                     .foregroundStyle(selected ? Theme.Colors.meditate : Color.white.opacity(0.3))
                             }
-                            .padding(Theme.Spacing.lg)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11)
                             .background(
-                                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                                RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
                                     .fill(selected ? Theme.Colors.meditate.opacity(0.22) : Color.white.opacity(0.06))
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                                RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
                                     .strokeBorder(selected ? Theme.Colors.meditate : Color.white.opacity(0.08), lineWidth: selected ? 2 : 1)
                             )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("practice_card_\(practice.rawValue)")
+                    }
+                }
+
+                // Voice guidance toggle
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle(isOn: $voiceGuidanceEnabled) {
+                        HStack(spacing: Theme.Spacing.md) {
+                            Image(systemName: voiceGuidanceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Theme.Colors.meditate)
+                                .frame(width: 26)
+
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Voice guidance")
+                                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                Text(voiceGuidanceEnabled ? "Spoken cues and on-screen text" : "Silent with on-screen text")
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.white.opacity(0.65))
+                            }
+                        }
+                    }
+                    .tint(Theme.Colors.meditate)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                            .fill(Color.white.opacity(0.06))
+                    )
+                    .accessibilityIdentifier("voice_guidance_toggle")
+
+                    if voiceGuidanceEnabled && !hasEnhanced {
+                        Text("For a more natural voice: Settings → Accessibility → Spoken Content → Voices.")
+                            .font(.caption2)
+                            .foregroundStyle(Color.white.opacity(0.58))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
                 // Opener segmented control
-                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text("Opening breath")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Color.white.opacity(0.7))
@@ -150,26 +205,38 @@ struct MeditationFlowView: View {
 
                     if !breathHolds {
                         Text("Breath holds are turned off in your settings.")
-                            .font(.caption)
+                            .font(.caption2)
                             .foregroundStyle(Color.white.opacity(0.58))
                     }
                 }
-
-                Button {
-                    beginSession()
-                } label: {
-                    Text("Begin")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 54)
-                        .background(Capsule().fill(Theme.Colors.meditate))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, Theme.Spacing.sm)
-                .accessibilityIdentifier("meditate_begin_button")
             }
-            .padding(Theme.Spacing.lg)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.md)
+            .padding(.bottom, Theme.Spacing.lg)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                beginSession()
+            } label: {
+                Text("Begin")
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 54)
+                    .background(Capsule().fill(Theme.Colors.meditate))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.sm)
+            .padding(.bottom, Theme.Spacing.md)
+            .background(
+                LinearGradient(
+                    colors: [Theme.Colors.meditationNightBottom.opacity(0.0), Theme.Colors.meditationNightBottom.opacity(0.95)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .accessibilityIdentifier("meditate_begin_button")
         }
     }
 
@@ -246,21 +313,26 @@ struct MeditationFlowView: View {
                 }
                 .animation(.easeInOut(duration: 0.25), value: breathing.targetScale)
 
-                VStack(spacing: Theme.Spacing.sm) {
-                    Text("\(breathing.phase.label) · \(breathing.remainingSeconds)")
-                        .font(.system(.title2, design: .rounded, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
+                // Phase label & fading guidance text under the breathing circle
+                VStack(spacing: Theme.Spacing.md) {
+                    phaseHeadline(for: currentSeg, breathing: breathing)
+
+                    ZStack {
+                        Text(displayedCueText)
+                            .font(.system(.body, design: .rounded, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(0.92))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, Theme.Spacing.lg)
+                            .opacity(isCueVisible ? 1.0 : 0.0)
+                            .animation(.easeInOut(duration: 0.55), value: isCueVisible)
+                            .accessibilityIdentifier("meditation_cue_text")
+                    }
+                    .frame(minHeight: 68)
 
                     if let seg = currentSeg, case .opener = seg.kind {
                         Text(timeline.dizzinessWarning)
                             .font(.caption)
-                            .foregroundStyle(Color.white.opacity(0.62))
-                            .multilineTextAlignment(.center)
-                    } else if let seg = currentSeg {
-                        Text(guidanceLine(for: seg, catalogue: catalogue))
-                            .font(Theme.Typography.caption)
-                            .foregroundStyle(Color.white.opacity(0.72))
+                            .foregroundStyle(Color.white.opacity(0.58))
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, Theme.Spacing.lg)
                     }
@@ -273,8 +345,10 @@ struct MeditationFlowView: View {
                     Button {
                         if timer.isPaused {
                             timer.resume(at: now)
+                            speechPlayer.resume()
                         } else {
                             timer.pause(at: now)
+                            speechPlayer.pause()
                         }
                         Haptics.impact(.light)
                     } label: {
@@ -308,6 +382,10 @@ struct MeditationFlowView: View {
                 }
             }
             .padding(Theme.Spacing.lg)
+            .onChange(of: elapsed) { _, newElapsed in
+                guard !timer.isPaused, phase == .active else { return }
+                advanceGuidanceCues(at: newElapsed)
+            }
             .onChange(of: currentSeg?.id) { _, newSegId in
                 if let newSegId, newSegId != lastSegmentId {
                     lastSegmentId = newSegId
@@ -328,6 +406,42 @@ struct MeditationFlowView: View {
             } message: {
                 Text("This session hasn't reached today's target yet.")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func phaseHeadline(
+        for segment: MeditationTimelineSegment?,
+        breathing: (phase: BreathingPhaseKind, remainingSeconds: Int, targetScale: CGFloat)
+    ) -> some View {
+        switch segment?.kind {
+        case .settle:
+            Text("Breathe naturally")
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("meditation_settle_label")
+
+        case .opener:
+            Text("\(breathing.phase.label) · \(breathing.remainingSeconds)")
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+
+        case .main(_, let areaName):
+            if let areaName {
+                Text(areaName.capitalized)
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+            } else {
+                Text("Breathe naturally")
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+
+        case .close, .none:
+            Text("Rest in awareness")
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.80))
         }
     }
 
@@ -374,7 +488,7 @@ struct MeditationFlowView: View {
         .padding(Theme.Spacing.xl)
     }
 
-    // MARK: - Actions & Helpers
+    // MARK: - Actions & Cue Scheduling
 
     private func beginSession() {
         let built = MeditationTimeline(
@@ -382,20 +496,67 @@ struct MeditationFlowView: View {
             practice: selectedPractice,
             opener: selectedOpener,
             breathHolds: breathHolds,
+            catalogue: catalogue,
+            language: language
+        )
+        let schedule = GuidanceSchedule.build(
+            practice: selectedPractice,
+            totalSeconds: targetSeconds,
+            opener: selectedOpener,
+            breathHolds: breathHolds,
+            language: language,
             catalogue: catalogue
         )
+
         timeline = built
+        guidanceCues = schedule
+        nextCueIndex = 0
+        displayedCueText = ""
+        displayedCueExpiresAt = 0
+        isCueVisible = false
         lastSegmentId = built.segments.first?.id
+
         timer = ActiveIntervalTimer()
         let now = Date()
         timer.start(at: now)
         UIApplication.shared.isIdleTimerDisabled = true
+        if voiceGuidanceEnabled {
+            speechPlayer.prepareAudioSession()
+        }
         SoftBellPlayer.shared.playChime()
         Haptics.impact(.medium)
         phase = .active
+        advanceGuidanceCues(at: 0)
+    }
+
+    private func advanceGuidanceCues(at elapsed: TimeInterval) {
+        while nextCueIndex < guidanceCues.count && elapsed >= guidanceCues[nextCueIndex].at {
+            let cue = guidanceCues[nextCueIndex]
+            nextCueIndex += 1
+
+            displayedCueText = cue.text
+            let minHold: TimeInterval = cue.kind == .opener ? 2.2 : 6.0
+            let padding: TimeInterval = cue.kind == .opener ? 1.0 : 3.5
+            displayedCueExpiresAt = cue.at + max(minHold, cue.estimatedDuration + padding)
+
+            withAnimation(.easeInOut(duration: 0.55)) {
+                isCueVisible = true
+            }
+
+            if voiceGuidanceEnabled {
+                speechPlayer.speak(cue.text, language: language)
+            }
+        }
+
+        if isCueVisible && elapsed >= displayedCueExpiresAt {
+            withAnimation(.easeInOut(duration: 0.55)) {
+                isCueVisible = false
+            }
+        }
     }
 
     private func completeSession(at now: Date) {
+        speechPlayer.stop()
         let elapsed = Int(timer.elapsedActiveSeconds(at: now).rounded(.down))
         finalElapsedSeconds = elapsed
         UIApplication.shared.isIdleTimerDisabled = false
@@ -408,31 +569,6 @@ struct MeditationFlowView: View {
         SoftBellPlayer.shared.playChime()
         Haptics.success()
         phase = .completed
-    }
-
-    private func guidanceLine(for segment: MeditationTimelineSegment, catalogue: CatalogueMeditations?) -> String {
-        switch segment.kind {
-        case .settle:
-            return catalogue?.segments?.settle?.guidance
-                ?? "Let your shoulders drop and notice the weight of your body."
-        case .close:
-            return catalogue?.segments?.close?.guidance
-                ?? "Rest in ordinary awareness and open your eyes when ready."
-        case .opener:
-            return ""
-        case .main(let practice, let area):
-            switch practice {
-            case .breathObservation:
-                return "Choose the nostrils or the belly. When the mind wanders, label it \"thinking\" and return."
-            case .bodyScan:
-                if let area {
-                    return "Notice sensations in your \(area) without trying to fix or change them."
-                }
-                return "Move attention slowly from feet to face."
-            case .breathCounting:
-                return "Count each out-breath from 1 to 10, then restart at 1."
-            }
-        }
     }
 
     private func formatDuration(_ seconds: Int) -> String {

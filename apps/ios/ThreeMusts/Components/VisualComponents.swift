@@ -209,7 +209,9 @@ final class SoftBellPlayer {
     func playChime() {
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            if session.category != .playback {
+                try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            }
             try session.setActive(true)
             let p = try AVAudioPlayer(data: wavData)
             p.volume = 0.35
@@ -284,5 +286,92 @@ enum Haptics {
         let gen = UINotificationFeedbackGenerator()
         gen.prepare()
         gen.notificationOccurred(.success)
+    }
+}
+
+// MARK: - Guided Meditation Speech Player
+
+@MainActor
+final class MeditationSpeechPlayer {
+    private let synthesizer = AVSpeechSynthesizer()
+
+    static func languagePrefix(for language: String) -> String {
+        let lower = language.lowercased()
+        if lower.hasPrefix("es") { return "es" }
+        if lower.hasPrefix("de") { return "de" }
+        return "en"
+    }
+
+    static func bestVoice(for language: String) -> AVSpeechSynthesisVoice? {
+        let prefix = languagePrefix(for: language)
+        let matching = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language.lowercased().hasPrefix(prefix)
+        }
+        let currentLocaleId = Locale.current.identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+
+        let sorted = matching.sorted { lhs, rhs in
+            if lhs.quality != rhs.quality {
+                return lhs.quality.rawValue > rhs.quality.rawValue
+            }
+            let lhsLocal = lhs.language.lowercased() == currentLocaleId
+            let rhsLocal = rhs.language.lowercased() == currentLocaleId
+            if lhsLocal != rhsLocal {
+                return lhsLocal
+            }
+            return lhs.identifier < rhs.identifier
+        }
+        return sorted.first ?? AVSpeechSynthesisVoice(language: prefix)
+    }
+
+    static func hasEnhancedVoice(for language: String) -> Bool {
+        let prefix = languagePrefix(for: language)
+        return AVSpeechSynthesisVoice.speechVoices().contains {
+            $0.language.lowercased().hasPrefix(prefix) &&
+            ($0.quality == .enhanced || $0.quality == .premium)
+        }
+    }
+
+    func prepareAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            // Silently ignore in environments without audio hardware
+        }
+    }
+
+    func speak(_ text: String, language: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        prepareAudioSession()
+        let utterance = AVSpeechUtterance(string: trimmed)
+        utterance.voice = Self.bestVoice(for: language)
+        // Calm, measured pace (~2.6 words/s) and slightly warmer pitch
+        let targetRate: Float = 0.42
+        utterance.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, targetRate))
+        utterance.pitchMultiplier = 0.94
+        utterance.preUtteranceDelay = 0.0
+        utterance.postUtteranceDelay = 0.1
+        synthesizer.speak(utterance)
+    }
+
+    func pause() {
+        if synthesizer.isSpeaking && !synthesizer.isPaused {
+            synthesizer.pauseSpeaking(at: .word)
+        }
+    }
+
+    func resume() {
+        if synthesizer.isPaused {
+            synthesizer.continueSpeaking()
+        }
+    }
+
+    func stop() {
+        if synthesizer.isSpeaking || synthesizer.isPaused {
+            synthesizer.stopSpeaking(at: .immediate)
+        }
     }
 }

@@ -342,6 +342,10 @@ public final class AppStore {
         }
     }
 
+    public func catalogueExercise(id: String) -> CatalogueExercise? {
+        catalogue?.exercise(id: id)
+    }
+
     public func exercise(for block: Block) -> CatalogueExercise? {
         catalogue?.exercise(id: currentExerciseId(for: block))
     }
@@ -375,12 +379,12 @@ public final class AppStore {
         var paths: [String] = []
         for block in Block.allCases {
             if let ex = exercise(for: block) {
-                paths.append(contentsOf: ex.images)
+                paths.append(contentsOf: ex.images.map(\.path))
             }
         }
         if let timeline = todayStretchTimeline() {
             for seg in timeline.segments {
-                if case .work(_, _, _, _, _, _, let imgs) = seg.kind {
+                if case .work(_, _, _, _, _, _, let imgs, _, _, _) = seg.kind {
                     paths.append(contentsOf: imgs)
                 }
             }

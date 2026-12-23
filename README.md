@@ -190,7 +190,10 @@ Keep openers at 4 cycles. Always show: "Return to normal breathing if you feel d
 - **Body scan** (MBSR style): move attention from the feet to the head. Notice sensation in each area without fixing it. Divide the available time evenly between feet, legs, hips, belly, chest, hands and arms, shoulders, and face.
 - **Breath counting:** count each out-breath from 1 to 10, then restart. If you lose count, go back to 1.
 
-v1 uses on-screen text, bells and haptics. Voice guidance comes later. Write all guidance as original text and do not copy published MBSR scripts.
+v1 guides every session with a timed script shown on screen and, optionally, spoken by the device's built-in voice (AVSpeechSynthesizer: offline, EN/ES/DE, no audio files), plus bells and haptics. Voice can be turned off per session. Write all guidance as original text and do not copy published MBSR scripts (owner decision, 2026-12-23).
+
+- **Loving-kindness:** warm phrases offered to yourself, then someone close, someone neutral, and finally everyone.
+- **Focus reset:** a work-break practice: land, label what is on your mind, set it down, then return with one clear intention.
 
 ## 4. Architecture
 
@@ -475,7 +478,7 @@ Do not start any web work before M3 is accepted. Until M6, install on the owner'
 
 ## 12. Out of scope for v1
 
-Android, social features, leaderboards, calorie estimates, automatic rep counting, voice-guided meditation and public App Store release.
+Android, social features, leaderboards, calorie estimates, automatic rep counting, recorded human-voice meditations and public App Store release.
 
 ## 13. Safety
 
