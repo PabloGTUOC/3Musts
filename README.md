@@ -368,7 +368,7 @@ Swaps made offline are queued and sent on reconnect. If a client is offline for 
 - **First sign-in needs a connection.** It downloads 14 days of plans, the catalogue and the images. After that, everything works offline.
 - **Sync triggers:** app launch, return to foreground, after each log, and background refresh when iOS allows it. Do not rely on background refresh.
 - **API address:** set per build configuration, so Debug can use a local server and Release uses the public URL.
-- **Languages [default]:** English first, with all text in a String Catalog so Spanish and German can be added.
+- **Languages:** English, Spanish and German in v1 (owner decision, 2026-12-24). All UI text lives in String Catalogs; the Profile picker switches the app, widgets, notifications and the Watch.
 
 ### Features
 

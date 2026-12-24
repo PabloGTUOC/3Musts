@@ -28,10 +28,10 @@ public enum MuscleFormatter {
         "traps": "Upper back",
     ]
 
-    public static func displayName(for rawMuscleId: String) -> String {
+    public static func displayName(for rawMuscleId: String, language: String = "en") -> String {
         let normalized = rawMuscleId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let mapped = mapping[normalized] {
-            return mapped
+            return L10n.string(mapped, language: language)
         }
         return normalized
             .replacingOccurrences(of: "_", with: " ")
@@ -41,5 +41,28 @@ public enum MuscleFormatter {
                 word.prefix(1).uppercased() + word.dropFirst()
             }
             .joined(separator: " ")
+    }
+}
+
+/// Maps stretch focus identifiers (`ribs`, `hips`, `spine`, etc.) into localized labels.
+public enum StretchFocusFormatter {
+    private static let mapping: [String: String] = [
+        "ribs": "Ribs",
+        "spine": "Spine",
+        "hips": "Hips",
+        "hamstrings": "Hamstrings",
+        "shoulders": "Shoulders",
+        "upper back": "Upper back",
+        "chest": "Chest",
+        "calves": "Calves",
+        "adductors": "Adductors",
+    ]
+
+    public static func displayName(for rawFocus: String, language: String = "en") -> String {
+        let normalized = rawFocus.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let key = mapping[normalized] {
+            return L10n.string(key, language: language)
+        }
+        return rawFocus.capitalized
     }
 }

@@ -107,6 +107,9 @@ struct StretchPlayerView: View {
                         if segment.isTransition {
                             Text("Get ready")
                                 .font(.caption.weight(.medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                                .padding(.horizontal, 14)
                                 .foregroundStyle(Color.white.opacity(0.75))
                         }
                     }
@@ -147,7 +150,7 @@ struct StretchPlayerView: View {
                     .background(Circle().fill(Theme.Colors.playerSurface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("End stretch")
+            .accessibilityLabel(Text("End stretch"))
             .accessibilityIdentifier("stretch_close_button")
 
             // 9 step dots (with half-fill for per-side steps)
@@ -175,7 +178,7 @@ struct StretchPlayerView: View {
                     .background(Circle().fill(Theme.Colors.playerSurface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Exercise details")
+            .accessibilityLabel(Text("Exercise details"))
             .accessibilityIdentifier("stretch_info_button")
         }
     }
@@ -269,7 +272,11 @@ struct StretchPlayerView: View {
                         .foregroundStyle(Theme.Colors.stretch)
 
                     if !focusLabels.isEmpty {
-                        Text(focusLabels.map(\.capitalized).joined(separator: " · "))
+                        Text(
+                            focusLabels
+                                .map { StretchFocusFormatter.displayName(for: $0, language: store.language) }
+                                .joined(separator: " · ")
+                        )
                             .font(.system(.subheadline, design: .rounded, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.85))
                             .padding(.horizontal, Theme.Spacing.md)
@@ -296,7 +303,7 @@ struct StretchPlayerView: View {
 
                 HStack(spacing: Theme.Spacing.sm) {
                     if let side {
-                        Text(side.rawValue)
+                        Text(side.label(language: store.language))
                             .font(.system(.caption, design: .rounded, weight: .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, Theme.Spacing.md)
@@ -322,10 +329,16 @@ struct StretchPlayerView: View {
                     .roundedDigits()
                     .foregroundStyle(.white)
 
-                Text(nextSide.map { "Next: \(nextName) (\($0.rawValue))" } ?? "Next: \(nextName)")
-                    .font(Theme.Typography.roundedBody)
-                    .foregroundStyle(Color.white.opacity(0.82))
-                    .multilineTextAlignment(.center)
+                Group {
+                    if let nextSide {
+                        Text("Next: \(nextName) (\(nextSide.label(language: store.language)))")
+                    } else {
+                        Text("Next: \(nextName)")
+                    }
+                }
+                .font(Theme.Typography.roundedBody)
+                .foregroundStyle(Color.white.opacity(0.82))
+                .multilineTextAlignment(.center)
             }
         }
     }
@@ -464,9 +477,15 @@ struct StretchPlayerView: View {
                 return false
             }
             if case .work(_, _, let nextName, _, let side, _, _, _, _, _) = nextWork?.kind {
-                Text(side.map { "Next: \(nextName) (\($0.rawValue))" } ?? "Next: \(nextName)")
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(Color.white.opacity(0.65))
+                Group {
+                    if let side {
+                        Text("Next: \(nextName) (\(side.label(language: store.language)))")
+                    } else {
+                        Text("Next: \(nextName)")
+                    }
+                }
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Color.white.opacity(0.65))
             } else {
                 Text("Final step")
                     .font(Theme.Typography.caption)
@@ -489,7 +508,7 @@ struct StretchPlayerView: View {
                     .background(Circle().fill(Theme.Colors.stretch))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(timer.isPaused ? "Resume" : "Pause")
+            .accessibilityLabel(timer.isPaused ? Text("Resume") : Text("Pause"))
 
             Button {
                 advanceSegment(timeline: timeline, at: now)
@@ -506,7 +525,7 @@ struct StretchPlayerView: View {
                 .background(Capsule().fill(Theme.Colors.playerSurface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Skip step")
+            .accessibilityLabel(Text("Skip step"))
             .accessibilityIdentifier("stretch_skip_button")
 
             Spacer()
@@ -527,21 +546,29 @@ struct StretchPlayerView: View {
                 .foregroundStyle(Theme.Colors.stretch)
 
             VStack(spacing: Theme.Spacing.sm) {
-                Text(
-                    done
-                        ? "\(formatDuration(finalActiveSeconds)) active · Stretch done ✓"
-                        : (wasLogged
-                            ? "\(formatDuration(finalActiveSeconds)) active · Stretch logged"
-                            : "\(formatDuration(finalActiveSeconds)) active · Under 30 s (not logged)")
-                )
+                Group {
+                    if done {
+                        Text("\(formatDuration(finalActiveSeconds)) active · Stretch done ✓")
+                    } else if wasLogged {
+                        Text("\(formatDuration(finalActiveSeconds)) active · Stretch logged")
+                    } else {
+                        Text("\(formatDuration(finalActiveSeconds)) active · Under 30 s (not logged)")
+                    }
+                }
                 .font(Theme.Typography.title)
                 .roundedDigits()
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
 
-                Text(wasLogged ? "Set \(timeline.setName) recorded" : "Sessions under 30 seconds are skipped")
-                    .font(Theme.Typography.roundedBody)
-                    .foregroundStyle(Color.white.opacity(0.7))
+                Group {
+                    if wasLogged {
+                        Text("Set \(timeline.setName) recorded")
+                    } else {
+                        Text("Sessions under 30 seconds are skipped")
+                    }
+                }
+                .font(Theme.Typography.roundedBody)
+                .foregroundStyle(Color.white.opacity(0.7))
             }
 
             Spacer()
@@ -650,8 +677,6 @@ struct StretchPlayerView: View {
     }
 
     private func formatDuration(_ seconds: Int) -> String {
-        let mins = seconds / 60
-        let secs = seconds % 60
-        return String(format: "%d:%02d", mins, secs)
+        DayRules.formattedClockDuration(seconds, locale: L10n.locale(for: store.language))
     }
 }

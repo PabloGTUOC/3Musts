@@ -14,7 +14,17 @@ struct HistoryView: View {
     @State private var evaluations: [String: DayEvaluation] = [:]
     @State private var selectedDay: SelectedDayItem?
 
-    private let weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    private var weekdayLabels: [String] {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: store.language)
+        let symbols = formatter.shortWeekdaySymbols ?? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        guard symbols.count == 7 else {
+            return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        }
+        return [1, 2, 3, 4, 5, 6, 0].map {
+            symbols[$0].replacingOccurrences(of: ".", with: "")
+        }
+    }
 
     init() {
         let now = Date()
@@ -154,7 +164,7 @@ struct HistoryView: View {
         .threeMustsCard()
     }
 
-    private func streakTile(title: String, symbol: String, color: Color, counts: StreakCounts) -> some View {
+    private func streakTile(title: LocalizedStringKey, symbol: String, color: Color, counts: StreakCounts) -> some View {
         HStack(spacing: Theme.Spacing.sm) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
@@ -207,7 +217,7 @@ struct HistoryView: View {
                         .background(Circle().fill(Theme.Colors.surfaceSubtle))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Previous month")
+                .accessibilityLabel(Text("Previous month"))
 
                 Spacer()
 
@@ -228,7 +238,7 @@ struct HistoryView: View {
                         .background(Circle().fill(Theme.Colors.surfaceSubtle))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Next month")
+                .accessibilityLabel(Text("Next month"))
             }
 
             // Weekday header
@@ -339,8 +349,8 @@ struct HistoryView: View {
         .accessibilityIdentifier("history_day_\(localDate)")
         .accessibilityLabel(
             isBeforeHistory
-                ? "\(localDate), before account history"
-                : "\(localDate), \(eval?.mustsDone ?? 0) of 3 musts done"
+                ? Text("\(localDate), before account history")
+                : Text("\(localDate), \(eval?.mustsDone ?? 0) of 3 musts done")
         )
     }
 
@@ -350,7 +360,7 @@ struct HistoryView: View {
             .frame(width: 6, height: 6)
     }
 
-    private func legendDot(color: Color, label: String) -> some View {
+    private func legendDot(color: Color, label: LocalizedStringKey) -> some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(label)
@@ -373,9 +383,13 @@ struct HistoryView: View {
         let comps = DateComponents(year: displayedYear, month: displayedMonth, day: 1, hour: 12)
         guard let date = cal.date(from: comps) else { return monthKey }
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: store.language)
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "LLLL yyyy"
-        return formatter.string(from: date)
+        formatter.formattingContext = .standalone
+        formatter.setLocalizedDateFormatFromTemplate("LLLLyyyy")
+        let raw = formatter.string(from: date)
+        guard let first = raw.first else { return raw }
+        return String(first).uppercased(with: formatter.locale) + raw.dropFirst()
     }
 
     private func shiftMonth(by delta: Int) {

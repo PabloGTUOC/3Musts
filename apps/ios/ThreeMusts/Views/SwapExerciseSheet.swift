@@ -49,7 +49,13 @@ struct SwapExerciseSheet: View {
                             Text("No matching alternatives")
                                 .font(Theme.Typography.cardTitle)
                                 .foregroundStyle(Theme.Colors.primaryText)
-                            Text(standingOnly ? "Turn off Standing only to see all \(block.displayName.lowercased()) options." : "Try again after syncing the catalogue.")
+                            Group {
+                                if standingOnly {
+                                    Text("Turn off Standing only to see all \(block.displayName(language: store.language).lowercased()) options.")
+                                } else {
+                                    Text("Try again after syncing the catalogue.")
+                                }
+                            }
                                 .font(Theme.Typography.caption)
                                 .foregroundStyle(Theme.Colors.secondaryText)
                                 .multilineTextAlignment(.center)
@@ -78,7 +84,7 @@ struct SwapExerciseSheet: View {
     private var headerRow: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Swap \(block.displayName)")
+                Text("Swap \(block.displayName(language: store.language))")
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.Colors.primaryText)
                     .accessibilityIdentifier("swap_sheet_title")
@@ -100,7 +106,8 @@ struct SwapExerciseSheet: View {
                     .background(Circle().fill(Theme.Colors.surface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close swap sheet")
+            .accessibilityLabel(Text("Close swap sheet"))
+            .accessibilityIdentifier("swap_sheet_close_button")
         }
     }
 
@@ -159,14 +166,14 @@ struct SwapExerciseSheet: View {
                         .multilineTextAlignment(.leading)
 
                     WrappingFlowLayout(spacing: 6) {
-                        if let load = ex.loadLabel {
+                        if let load = ex.loadLabel(language: store.language) {
                             chip(text: load, foreground: accentTextColor, background: accentColor.opacity(0.14))
                         }
                         if ex.standing == true {
-                            chip(text: "Standing", foreground: Theme.Colors.primaryText, background: Theme.Colors.surfaceSubtle)
+                            chip(text: L10n.string("Standing", language: store.language), foreground: Theme.Colors.primaryText, background: Theme.Colors.surfaceSubtle)
                         }
                         if ex.isUnilateral {
-                            chip(text: "L+R", foreground: Theme.Colors.primaryText, background: Theme.Colors.surfaceSubtle)
+                            chip(text: L10n.string("L+R", language: store.language), foreground: Theme.Colors.primaryText, background: Theme.Colors.surfaceSubtle)
                         }
                     }
 

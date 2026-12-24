@@ -74,6 +74,12 @@ public final class AppStore {
 
     private static let voiceGuidanceKey = "meditation_voice_guidance_enabled"
     private static let didPromptNotificationsKey = "did_prompt_notifications_after_signin"
+    private static let languageChosenByUserKey = "languageChosenByUser"
+
+    public var languageChosenByUser: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.languageChosenByUserKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.languageChosenByUserKey) }
+    }
 
     public init(baseURL: URL, deviceName: String = SyncEngine.defaultDeviceName) {
         let container: ModelContainer
@@ -120,6 +126,10 @@ public final class AppStore {
             self.currentSession = existing
             self.authPhase = .ready
             reloadLocalState()
+        } else {
+            let initialLang = L10n.preferredDeviceLanguage()
+            self.settings = UserSettingsValue(language: initialLang)
+            AppGroupConfig.appLanguage = initialLang
         }
     }
 
@@ -148,13 +158,14 @@ public final class AppStore {
 
     public func signIn(email: String, password: String) async {
         signInError = nil
+        let uiLang = languageChosenByUser ? language : L10n.preferredDeviceLanguage()
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty, !password.isEmpty else {
-            signInError = "Enter your email and password."
+            signInError = L10n.string("Enter your email and password.", language: uiLang)
             return
         }
 
-        authPhase = .bootstrapping(progress: 0.05, status: "Signing in…")
+        authPhase = .bootstrapping(progress: 0.05, status: L10n.string("Signing in…", language: uiLang))
         do {
             let session = try await api.login(
                 email: trimmedEmail,
@@ -171,9 +182,12 @@ public final class AppStore {
                 }
             }
 
+            await applyFirstSignInLanguageIfNeeded()
+
             reloadLocalState()
             await refreshOnlineSummary()
             onStateDidChange?()
+            reloadWidgets()
             authPhase = .ready
             if !UserDefaults.standard.bool(forKey: Self.didPromptNotificationsKey) {
                 shouldPromptNotificationPermission = true
@@ -189,6 +203,49 @@ public final class AppStore {
                 signInError = msg
             } else if case .signedOut = authPhase {
                 signInError = error.localizedDescription
+            }
+        }
+    }
+
+    private func applyFirstSignInLanguageIfNeeded() async {
+        guard !languageChosenByUser else { return }
+        let preferred = L10n.preferredDeviceLanguage()
+        languageChosenByUser = true
+
+        let context = modelContainer.mainContext
+        let record = (try? context.fetch(FetchDescriptor<UserSettingsRecord>()).first) ?? {
+            let created = UserSettingsRecord()
+            context.insert(created)
+            return created
+        }()
+        record.language = preferred
+        record.timezone = TimeZone.current.identifier
+        record.updatedAt = Date()
+        record.pendingPatch = true
+
+        if let cursor = try? context.fetch(FetchDescriptor<SyncCursorRecord>()).first {
+            cursor.language = preferred
+        }
+        AppGroupConfig.appLanguage = preferred
+        try? context.save()
+
+        if let langPayload = Components.Schemas.UserSettingsPatch.LanguagePayload(rawValue: preferred) {
+            let patch = Components.Schemas.UserSettingsPatch(
+                workHours: .init(days: record.workDays, start: record.workStart, end: record.workEnd),
+                nudgeInterval: record.nudgeInterval,
+                equipment: record.equipment,
+                breathHolds: record.breathHolds,
+                language: langPayload,
+                timezone: record.timezone
+            )
+            if let updated = try? await api.updateSettings(patch) {
+                record.language = updated.language.rawValue
+                record.updatedAt = updated.updatedAt
+                record.pendingPatch = false
+                if let cursor = try? context.fetch(FetchDescriptor<SyncCursorRecord>()).first {
+                    cursor.language = updated.language.rawValue
+                }
+                try? context.save()
             }
         }
     }
@@ -219,7 +276,7 @@ public final class AppStore {
         sessionStore.clear()
         currentSession = nil
         authPhase = .signedOut
-        signInError = "Your session expired. Please sign in again."
+        signInError = L10n.string("Your session expired. Please sign in again.", language: language)
         onStateDidChange?()
         reloadWidgets()
     }
@@ -654,18 +711,19 @@ public final class AppStore {
     ) -> String {
         var reasons: [String] = []
         if lastUsedDate == nil {
-            reasons.append("Least recently used")
+            reasons.append(L10n.string("Least recently used", language: language))
         }
         if standingOnly || (candidate.standing == true && current?.standing != true) {
-            reasons.append("Standing")
+            reasons.append(L10n.string("Standing", language: language))
         }
         if let candLoad = candidate.load, let curLoad = current?.load, loadRank(candLoad) < loadRank(curLoad) {
-            reasons.append("Lower load")
+            reasons.append(L10n.string("Lower load", language: language))
         }
         if reasons.isEmpty {
-            reasons.append("Least recently used")
+            reasons.append(L10n.string("Least recently used", language: language))
         }
-        return "Why: " + reasons.prefix(2).joined(separator: " · ")
+        let joined = reasons.prefix(2).joined(separator: " · ")
+        return L10n.format("Why: %@", language: language, joined)
     }
 
     private func loadRank(_ load: String) -> Int {
@@ -873,7 +931,12 @@ public final class AppStore {
         if let workEnd { record.workEnd = workEnd }
         if let nudgeInterval { record.nudgeInterval = nudgeInterval }
         if let breathHolds { record.breathHolds = breathHolds }
-        if let language { record.language = language }
+        if let language {
+            let normalized = L10n.normalizedLanguage(language)
+            record.language = normalized
+            languageChosenByUser = true
+            AppGroupConfig.appLanguage = normalized
+        }
         record.timezone = TimeZone.current.identifier
         record.updatedAt = Date()
         record.pendingPatch = true
@@ -886,6 +949,8 @@ public final class AppStore {
         try? context.save()
         reloadLocalState()
         onRescheduleNudges?(settings, evaluation)
+        onStateDidChange?()
+        reloadWidgets()
         scheduleDebouncedSync()
     }
 
@@ -1018,6 +1083,7 @@ public final class AppStore {
                 language: cursor.language
             )
         }
+        AppGroupConfig.appLanguage = settings.language
 
         // Cached streaks
         if let cachedStreaks = try? context.fetch(FetchDescriptor<CachedStreaksRecord>()).first {
@@ -1251,9 +1317,10 @@ public final class AppStore {
             context.insert(rec)
             return rec
         }()
-        if !settingsRec.pendingPatch {
+        if !settingsRec.pendingPatch && payload.updatedAt > settingsRec.updatedAt {
             settingsRec.breathHolds = payload.breathHolds
             settingsRec.language = payload.language
+            settingsRec.updatedAt = payload.updatedAt
         }
         appleHealthEnabled = payload.appleHealthEnabled
         try? context.save()

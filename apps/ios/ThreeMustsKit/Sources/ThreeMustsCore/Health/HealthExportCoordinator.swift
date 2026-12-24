@@ -19,8 +19,8 @@ public enum HealthWriteError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .unavailable: return "Apple Health is not available on this device."
-        case .invalidDuration: return "Session duration is invalid."
+        case .unavailable: return L10n.string("Apple Health is not available on this device.")
+        case .invalidDuration: return L10n.string("Session duration is invalid.")
         }
     }
 }

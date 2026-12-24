@@ -32,7 +32,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .today: return "Today"
         case .history: return "History"
@@ -102,6 +102,8 @@ struct MainTabView: View {
                             .symbolRenderingMode(.hierarchical)
                         Text(tab.title)
                             .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     .foregroundStyle(isSelected ? tab.accentColor : Theme.Colors.secondaryText)
                     .frame(maxWidth: .infinity)

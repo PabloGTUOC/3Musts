@@ -83,7 +83,8 @@ struct TodayView: View {
         .sheet(isPresented: $showCustomRepSheet) {
             CustomRepSheet(
                 block: selectedBlock,
-                exerciseName: store.exercise(for: selectedBlock)?.localizedName(language: store.language) ?? selectedBlock.displayName
+                exerciseName: store.exercise(for: selectedBlock)?.localizedName(language: store.language) ?? selectedBlock.displayName(language: store.language),
+                language: store.language
             ) { reps in
                 logRepsWithFeedback(block: selectedBlock, reps: reps)
             }
@@ -129,7 +130,7 @@ struct TodayView: View {
         HStack(alignment: .top, spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Theme.Spacing.sm) {
-                    Text(DateCutoff.formattedHeaderDate(for: store.todayDate))
+                    Text(DateCutoff.formattedHeaderDate(for: store.todayDate, locale: L10n.locale(for: store.language)))
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.secondaryText)
 
@@ -158,7 +159,7 @@ struct TodayView: View {
                 .padding(.horizontal, Theme.Spacing.md)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(Theme.Colors.surface))
-                .accessibilityLabel("Current streak: \(store.streakCurrent) days")
+                .accessibilityLabel(Text("Current streak: \(store.streakCurrent) days"))
             }
         }
     }
@@ -223,6 +224,7 @@ struct TodayView: View {
                         .background(Capsule().fill(Theme.Colors.surfaceSubtle))
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("notification_not_now_button")
             }
         }
         .threeMustsCard()
@@ -236,7 +238,10 @@ struct TodayView: View {
                 .foregroundStyle(Theme.Colors.stretch)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Sync rejected an event (\(banner.reason))")
+                let reasonText = banner.reason == "day_locked"
+                    ? L10n.string("day locked", language: store.language)
+                    : banner.reason
+                Text("Sync rejected an event (\(reasonText))")
                     .font(.system(.subheadline, design: .rounded, weight: .semibold))
                     .foregroundStyle(Theme.Colors.primaryText)
                 if let detail = banner.detail, !detail.isEmpty {
@@ -261,7 +266,7 @@ struct TodayView: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss sync warning")
+            .accessibilityLabel(Text("Dismiss sync warning"))
         }
         .padding(.horizontal, Theme.Spacing.lg)
         .padding(.vertical, Theme.Spacing.sm)
@@ -326,7 +331,7 @@ struct TodayView: View {
         .threeMustsCard()
     }
 
-    private func heroLegendRow(color: Color, label: String, done: Bool) -> some View {
+    private func heroLegendRow(color: Color, label: LocalizedStringKey, done: Bool) -> some View {
         HStack(spacing: Theme.Spacing.sm) {
             Circle()
                 .fill(color)
@@ -342,7 +347,7 @@ struct TodayView: View {
         }
     }
 
-    private var heroMessage: String {
+    private var heroMessage: LocalizedStringKey {
         switch store.evaluation.mustsDone {
         case 0: return "Fresh day. Start anywhere."
         case 1: return "One down. Keep going."
@@ -425,7 +430,7 @@ struct TodayView: View {
                     }
                     .buttonStyle(.plain)
                     .contentShape(Capsule())
-                    .accessibilityLabel("Add \(amount) reps to \(selectedBlock.displayName)")
+                    .accessibilityLabel(Text("Add \(amount) reps to \(selectedBlock.displayName(language: store.language))"))
                     .accessibilityIdentifier("quick_add_\(amount)")
                 }
 
@@ -439,7 +444,7 @@ struct TodayView: View {
                         .background(Capsule().fill(Theme.Colors.surfaceSubtle))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Custom rep count")
+                .accessibilityLabel(Text("Custom rep count"))
                 .accessibilityIdentifier("custom_rep_button")
 
                 Button {
@@ -459,7 +464,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!store.canUndo(block: selectedBlock))
-                .accessibilityLabel("Undo last \(selectedBlock.displayName) entry")
+                .accessibilityLabel(Text("Undo last \(selectedBlock.displayName(language: store.language)) entry"))
             }
         }
         .threeMustsCard()
@@ -512,7 +517,7 @@ struct TodayView: View {
                         }
                     }
 
-                    Text(exercise?.localizedName(language: store.language) ?? block.displayName)
+                    Text(exercise?.localizedName(language: store.language) ?? block.displayName(language: store.language))
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.Colors.primaryText)
                         .multilineTextAlignment(.center)
@@ -535,8 +540,10 @@ struct TodayView: View {
                                 .padding(.vertical, 1)
                                 .background(Capsule().fill(tint.opacity(0.16)))
                         } else {
-                            Text(block.displayName.uppercased())
+                            Text(block.displayName(language: store.language).uppercased())
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .foregroundStyle(Theme.Colors.secondaryText.opacity(0.75))
                         }
                     }
@@ -563,7 +570,7 @@ struct TodayView: View {
                         openExerciseDetail(for: block)
                     }
             )
-            .accessibilityLabel("\(block.displayName): \(reps) of \(target) reps")
+            .accessibilityLabel(Text("\(block.displayName(language: store.language)): \(reps) of \(target) reps"))
             .accessibilityIdentifier("block_\(block.rawValue)")
 
             if exercise != nil {
@@ -577,7 +584,7 @@ struct TodayView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("How to do \(exercise?.localizedName(language: store.language) ?? block.displayName)")
+                .accessibilityLabel(Text("How to do \(exercise?.localizedName(language: store.language) ?? block.displayName(language: store.language))"))
                 .accessibilityIdentifier("move_info_\(block.rawValue)")
             }
         }
@@ -609,9 +616,9 @@ struct TodayView: View {
     private var stretchCard: some View {
         let done = store.evaluation.stretch.done
         let setName = store.todayStretchSetName()
-        let subtitle = done
+        let subtitle: LocalizedStringKey = done
             ? "Done · \(formatDuration(store.evaluation.stretch.bestSeconds))"
-            : "Set \(setName) · 10 min"
+            : "Set \(setName) · \(DayRules.formattedMinutes(10, locale: L10n.locale(for: store.language)))"
 
         return mustActionCard(
             title: "Stretch",
@@ -628,9 +635,13 @@ struct TodayView: View {
     private var meditateCard: some View {
         let done = store.evaluation.meditate.done
         let minutes = max(1, store.evaluation.meditate.targetSeconds / 60)
-        let subtitle = done
+        let practiceName = store.catalogue?.meditations.practices?
+            .first { $0.id == selectedPractice.rawValue }?
+            .localizedName(language: store.language)
+            ?? selectedPractice.displayName(language: store.language)
+        let subtitle: LocalizedStringKey = done
             ? "Done · \(formatDuration(store.evaluation.meditate.bestSeconds))"
-            : "\(minutes) min · \(selectedPractice.displayName)"
+            : "\(DayRules.formattedMinutes(minutes, locale: L10n.locale(for: store.language))) · \(practiceName)"
 
         return mustActionCard(
             title: "Meditate",
@@ -645,8 +656,8 @@ struct TodayView: View {
     }
 
     private func mustActionCard(
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         symbol: String,
         color: Color,
         done: Bool,
@@ -732,9 +743,7 @@ struct TodayView: View {
     }
 
     private func formatDuration(_ seconds: Int) -> String {
-        let mins = seconds / 60
-        let secs = seconds % 60
-        return String(format: "%d:%02d", mins, secs)
+        DayRules.formattedClockDuration(seconds, locale: L10n.locale(for: store.language))
     }
 }
 
@@ -743,6 +752,7 @@ struct TodayView: View {
 private struct CustomRepSheet: View {
     let block: Block
     let exerciseName: String
+    let language: String
     let onAdd: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -761,7 +771,7 @@ private struct CustomRepSheet: View {
 
         VStack(spacing: Theme.Spacing.lg) {
             VStack(spacing: 4) {
-                Text("Log \(block.displayName)")
+                Text("Log \(block.displayName(language: language))")
                     .font(Theme.Typography.cardTitle)
                     .foregroundStyle(Theme.Colors.primaryText)
                 Text(exerciseName)
@@ -788,7 +798,13 @@ private struct CustomRepSheet: View {
                     dismiss()
                 }
             } label: {
-                Text(parsedReps.map { "Add +\($0) reps" } ?? "Enter reps")
+                Group {
+                    if let reps = parsedReps {
+                        Text("Add +\(reps) reps")
+                    } else {
+                        Text("Enter reps")
+                    }
+                }
                     .font(.system(.headline, design: .rounded, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)

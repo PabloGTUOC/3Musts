@@ -218,7 +218,7 @@ struct WatchMeditationView: View {
                         .font(.system(.headline, design: .rounded, weight: .bold))
                         .foregroundStyle(.white)
                     Spacer()
-                    Text("\(minutes)m")
+                    Text(DayRules.formattedMinutes(minutes, locale: L10n.locale(for: store.language)))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Theme.Colors.meditate)
@@ -229,6 +229,10 @@ struct WatchMeditationView: View {
 
                 ForEach(MeditationPracticeKind.allCases) { practice in
                     let selected = selectedPractice == practice
+                    let practiceName = store.catalogue?.meditations.practices?
+                        .first { $0.id == practice.rawValue }?
+                        .localizedName(language: store.language)
+                        ?? practice.displayName(language: store.language)
                     Button {
                         selectedPractice = practice
                         WatchHaptics.click()
@@ -238,7 +242,7 @@ struct WatchMeditationView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(selected ? .white : Theme.Colors.meditate)
                                 .frame(width: 18)
-                            Text(practice.displayName)
+                            Text(practiceName)
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
@@ -312,7 +316,7 @@ struct WatchMeditationView: View {
 
             VStack(spacing: 6) {
                 HStack {
-                    Text(seg?.topLabel ?? "Meditate")
+                    Text(seg?.topLabel(language: store.language, catalogue: store.catalogue?.meditations) ?? L10n.string("Meditate", language: store.language))
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.Colors.meditate)
                         .lineLimit(1)
@@ -339,13 +343,17 @@ struct WatchMeditationView: View {
                 .frame(height: 82)
 
                 if case .opener = seg?.kind {
-                    Text("\(breathing.phase.label) · \(breathing.remainingSeconds)")
+                    Text("\(breathing.phase.label(language: store.language)) · \(breathing.remainingSeconds)")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
                 }
 
-                Text(controller.displayedCueText.isEmpty ? selectedPractice.displayName : controller.displayedCueText)
+                let fallbackName = store.catalogue?.meditations.practices?
+                    .first { $0.id == selectedPractice.rawValue }?
+                    .localizedName(language: store.language)
+                    ?? selectedPractice.displayName(language: store.language)
+                Text(controller.displayedCueText.isEmpty ? fallbackName : controller.displayedCueText)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.88))
                     .multilineTextAlignment(.center)
@@ -392,10 +400,13 @@ struct WatchMeditationView: View {
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(Theme.Colors.meditate)
 
-            Text(done
-                ? "\(formatDuration(secs)) · Meditate done ✓"
-                : "\(formatDuration(secs)) logged"
-            )
+            Group {
+                if done {
+                    Text("\(formatDuration(secs)) · Meditate done ✓")
+                } else {
+                    Text("\(formatDuration(secs)) logged")
+                }
+            }
             .font(.system(.headline, design: .rounded, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(.white)
@@ -416,8 +427,6 @@ struct WatchMeditationView: View {
     }
 
     private func formatDuration(_ seconds: Int) -> String {
-        let m = seconds / 60
-        let s = seconds % 60
-        return String(format: "%d:%02d", m, s)
+        DayRules.formattedClockDuration(seconds, locale: L10n.locale(for: store.language))
     }
 }

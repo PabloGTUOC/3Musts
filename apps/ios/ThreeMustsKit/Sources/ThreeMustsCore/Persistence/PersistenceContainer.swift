@@ -5,6 +5,7 @@ public enum AppGroupConfig {
     public static let identifier = "group.es.opinasdeque.threemusts"
     private static let activeBaseURLKey = "app_group_active_api_base_url"
     private static let appleHealthEnabledKey = "apple_health_enabled"
+    private static let appLanguageKey = "appLanguage"
 
     /// Returns the App Group container URL when provisioned, falling back to Application Support.
     public static func containerURL() -> URL {
@@ -50,6 +51,16 @@ public enum AppGroupConfig {
     public static var appleHealthEnabled: Bool {
         get { sharedDefaults.bool(forKey: appleHealthEnabledKey) }
         set { sharedDefaults.set(newValue, forKey: appleHealthEnabledKey) }
+    }
+
+    public static var appLanguage: String {
+        get {
+            let stored = sharedDefaults.string(forKey: appLanguageKey) ?? "en"
+            return L10n.normalizedLanguage(stored)
+        }
+        set {
+            sharedDefaults.set(L10n.normalizedLanguage(newValue), forKey: appLanguageKey)
+        }
     }
 }
 

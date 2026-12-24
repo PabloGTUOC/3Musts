@@ -60,6 +60,7 @@ struct ThreeMustsApp: App {
         WindowGroup {
             ContentView()
                 .environment(store)
+                .environment(\.locale, L10n.locale(for: store.language))
         }
         .modelContainer(store.modelContainer)
     }

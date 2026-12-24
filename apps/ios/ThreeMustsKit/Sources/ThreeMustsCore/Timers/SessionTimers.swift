@@ -49,6 +49,10 @@ public struct ActiveIntervalTimer: Sendable, Equatable {
 public enum StretchSide: String, Sendable, Equatable {
     case left = "Left side"
     case right = "Right side"
+
+    public func label(language: String = AppGroupConfig.appLanguage) -> String {
+        L10n.string(rawValue, language: language)
+    }
 }
 
 public enum StretchSegmentKind: Sendable, Equatable {
@@ -130,6 +134,7 @@ public struct StretchTimeline: Sendable, Equatable {
             let instructions = exercise?.localizedInstructions(language: language) ?? []
             let tips = exercise?.localizedTips(language: language) ?? []
             let customSymbol = exercise?.customSymbolName
+            let localizedCue = step.cue.map { L10n.string($0, language: language) }
 
             if index > 0 && transitionDur > 0 {
                 built.append(StretchTimelineSegment(
@@ -158,7 +163,7 @@ public struct StretchTimeline: Sendable, Equatable {
                         name: name,
                         focus: step.focus,
                         side: .left,
-                        cue: step.cue,
+                        cue: localizedCue,
                         imagePaths: images,
                         instructions: instructions,
                         tips: tips,
@@ -194,7 +199,7 @@ public struct StretchTimeline: Sendable, Equatable {
                         name: name,
                         focus: step.focus,
                         side: .right,
-                        cue: step.cue,
+                        cue: localizedCue,
                         imagePaths: images,
                         instructions: instructions,
                         tips: tips,
@@ -212,7 +217,7 @@ public struct StretchTimeline: Sendable, Equatable {
                         name: name,
                         focus: step.focus,
                         side: nil,
-                        cue: step.cue,
+                        cue: localizedCue,
                         imagePaths: images,
                         instructions: instructions,
                         tips: tips,
@@ -241,11 +246,15 @@ public enum BreathingPhaseKind: Sendable, Equatable {
     case holdOut
 
     public var label: String {
+        label(language: AppGroupConfig.appLanguage)
+    }
+
+    public func label(language: String) -> String {
         switch self {
-        case .inhale: return "Breathe in"
-        case .holdIn: return "Hold"
-        case .exhale: return "Breathe out"
-        case .holdOut: return "Rest"
+        case .inhale: return L10n.string("Breathe in", language: language)
+        case .holdIn: return L10n.string("Hold", language: language)
+        case .exhale: return L10n.string("Breathe out", language: language)
+        case .holdOut: return L10n.string("Rest", language: language)
         }
     }
 }
@@ -266,19 +275,57 @@ public struct MeditationTimelineSegment: Identifiable, Sendable, Equatable {
     public var endOffset: TimeInterval { startOffset + duration }
 
     public var topLabel: String {
+        topLabel(language: AppGroupConfig.appLanguage, catalogue: nil)
+    }
+
+    public func topLabel(language: String, catalogue: CatalogueMeditations? = nil) -> String {
         switch kind {
         case .settle:
-            return "Settle"
+            return L10n.string("Settle", language: language)
         case .opener(let cycle, let totalCycles, _):
-            return "Opening breaths \(cycle)/\(totalCycles)"
+            return L10n.format("Opening breaths %lld/%lld", language: language, cycle, totalCycles)
         case .main(let practice, let areaName):
+            let practiceTitle = catalogue?.practices?
+                .first { $0.id == practice.rawValue }?
+                .localizedName(language: language)
+                ?? practice.displayName(language: language)
             if let areaName {
-                return "\(practice.displayName) · \(areaName.capitalized)"
+                let areaLabel = Self.localizedBodyScanArea(areaName, language: language, catalogue: catalogue)
+                return "\(practiceTitle) · \(areaLabel)"
             }
-            return practice.displayName
+            return practiceTitle
         case .close:
-            return "Close"
+            return L10n.string("Close", language: language)
         }
+    }
+
+    public static func localizedBodyScanArea(
+        _ areaId: String,
+        language: String,
+        catalogue: CatalogueMeditations? = nil
+    ) -> String {
+        let lang = L10n.normalizedLanguage(language)
+        if let label = catalogue?.practices?
+            .first(where: { $0.id == "body_scan" })?
+            .script?[lang]?
+            .areas?
+            .first(where: { $0.id == areaId })?
+            .label {
+            return label
+        }
+        let key: String
+        switch areaId.lowercased() {
+        case "feet": key = "Feet"
+        case "legs": key = "Legs"
+        case "hips": key = "Hips"
+        case "belly": key = "Belly"
+        case "chest": key = "Chest"
+        case "hands and arms": key = "Hands and arms"
+        case "shoulders": key = "Shoulders"
+        case "face": key = "Face"
+        default: return areaId.capitalized
+        }
+        return L10n.string(key, language: lang)
     }
 }
 
@@ -306,10 +353,11 @@ public struct MeditationTimeline: Sendable, Equatable {
         self.practice = practice
         self.opener = opener
         self.breathHolds = breathHolds
-        self.dizzinessWarning = catalogue?.warnings?[language]
+        let lang = L10n.normalizedLanguage(language)
+        self.dizzinessWarning = catalogue?.warnings?[lang]
             ?? catalogue?.warnings?["en"]
             ?? catalogue?.warning
-            ?? "Return to normal breathing if you feel dizzy."
+            ?? L10n.string("Return to normal breathing if you feel dizzy.", language: lang)
 
         let settleSeconds = catalogue?.segments?.settle?.seconds ?? 30
         let closeSeconds = catalogue?.segments?.close?.seconds ?? 30

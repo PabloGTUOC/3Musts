@@ -433,7 +433,7 @@ struct SyncStatusBadge: View {
 struct DebugServerCard: View {
     @Environment(AppStore.self) private var store
     @State private var serverInput: String = ""
-    @State private var serverSavedHint: String?
+    @State private var serverSavedHint: LocalizedStringKey?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {

@@ -190,7 +190,7 @@ public enum WidgetSnapshotLoader {
         }()
         let language = (try? context.fetch(FetchDescriptor<UserSettingsRecord>()).first)?.language
             ?? (try? context.fetch(FetchDescriptor<SyncCursorRecord>()).first)?.language
-            ?? "en"
+            ?? AppGroupConfig.appLanguage
 
         func exerciseName(for block: Block) -> String {
             let fallbackId: String
@@ -200,7 +200,8 @@ public enum WidgetSnapshotLoader {
             case .upper: fallbackId = "repdb:push-up"
             }
             let exId = todayPlan?.exerciseId(for: block) ?? fallbackId
-            return catalogue?.exercise(id: exId)?.localizedName(language: language) ?? block.displayName
+            return catalogue?.exercise(id: exId)?.localizedName(language: language)
+                ?? block.displayName(language: language)
         }
 
         let repsToday = (try? context.fetch(FetchDescriptor<RepEntryRecord>(

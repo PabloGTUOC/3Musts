@@ -81,10 +81,11 @@ struct MeditationFlowView: View {
                             .background(Circle().fill(Color.white.opacity(0.10)))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("meditate_setup_close_button")
 
                     Spacer()
 
-                    Text("\(minutes) min")
+                    Text(DayRules.formattedMinutes(minutes, locale: L10n.locale(for: language)))
                         .font(.system(.subheadline, design: .rounded, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(Theme.Colors.meditate)
@@ -107,8 +108,8 @@ struct MeditationFlowView: View {
                     ForEach(MeditationPracticeKind.allCases) { practice in
                         let selected = selectedPractice == practice
                         let catPractice = catalogue?.practices?.first { $0.id == practice.rawValue }
-                        let title = catPractice?.localizedName(language: language) ?? practice.displayName
-                        let line = catPractice?.localizedDescription(language: language) ?? practice.subtitle
+                        let title = catPractice?.localizedName(language: language) ?? practice.displayName(language: language)
+                        let line = catPractice?.localizedDescription(language: language) ?? practice.subtitle(language: language)
                         let symbol = catPractice?.icon ?? practice.symbolName
 
                         Button {
@@ -167,7 +168,7 @@ struct MeditationFlowView: View {
                                 Text("Voice guidance")
                                     .font(.system(.subheadline, design: .rounded, weight: .semibold))
                                     .foregroundStyle(.white)
-                                Text(voiceGuidanceEnabled ? "Spoken cues and on-screen text" : "Silent with on-screen text")
+                                Text(LocalizedStringKey(voiceGuidanceEnabled ? "Spoken cues and on-screen text" : "Silent with on-screen text"))
                                     .font(.caption2)
                                     .foregroundStyle(Color.white.opacity(0.65))
                             }
@@ -198,7 +199,7 @@ struct MeditationFlowView: View {
 
                     Picker("Opening breath", selection: $selectedOpener) {
                         ForEach(MeditationOpenerKind.allCases) { opener in
-                            Text(opener.label(breathHolds: breathHolds)).tag(opener)
+                            Text(opener.label(breathHolds: breathHolds, language: language)).tag(opener)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -270,7 +271,7 @@ struct MeditationFlowView: View {
 
                 // Segment label + remaining time
                 VStack(spacing: 6) {
-                    Text(currentSeg?.topLabel ?? "Meditate")
+                    Text(currentSeg?.topLabel(language: language, catalogue: catalogue) ?? L10n.string("Meditate", language: language))
                         .font(Theme.Typography.cardTitle)
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -353,7 +354,7 @@ struct MeditationFlowView: View {
                         Haptics.impact(.light)
                     } label: {
                         Label(
-                            timer.isPaused ? "Resume" : "Pause",
+                            timer.isPaused ? LocalizedStringKey("Resume") : LocalizedStringKey("Pause"),
                             systemImage: timer.isPaused ? "play.fill" : "pause.fill"
                         )
                         .font(.system(.body, design: .rounded, weight: .semibold))
@@ -379,6 +380,7 @@ struct MeditationFlowView: View {
                             .background(Capsule().fill(Color.white.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("meditate_end_button")
                 }
             }
             .padding(Theme.Spacing.lg)
@@ -422,14 +424,14 @@ struct MeditationFlowView: View {
                 .accessibilityIdentifier("meditation_settle_label")
 
         case .opener:
-            Text("\(breathing.phase.label) · \(breathing.remainingSeconds)")
+            Text("\(breathing.phase.label(language: language)) · \(breathing.remainingSeconds)")
                 .font(.system(.title2, design: .rounded, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
 
         case .main(_, let areaName):
             if let areaName {
-                Text(areaName.capitalized)
+                Text(MeditationTimelineSegment.localizedBodyScanArea(areaName, language: language, catalogue: catalogue))
                     .font(.system(.title3, design: .rounded, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
             } else {
@@ -447,6 +449,10 @@ struct MeditationFlowView: View {
 
     private var summaryView: some View {
         let done = finalElapsedSeconds >= targetSeconds
+        let practiceName = catalogue?.practices?
+            .first { $0.id == selectedPractice.rawValue }?
+            .localizedName(language: language)
+            ?? selectedPractice.displayName(language: language)
 
         return VStack(spacing: Theme.Spacing.xl) {
             Spacer()
@@ -457,16 +463,19 @@ struct MeditationFlowView: View {
                 .foregroundStyle(Theme.Colors.meditate)
 
             VStack(spacing: Theme.Spacing.sm) {
-                Text(done
-                    ? "\(formatDuration(finalElapsedSeconds)) · Meditate done ✓"
-                    : "\(formatDuration(finalElapsedSeconds)) · Meditate logged"
-                )
+                Group {
+                    if done {
+                        Text("\(formatDuration(finalElapsedSeconds)) · Meditate done ✓")
+                    } else {
+                        Text("\(formatDuration(finalElapsedSeconds)) · Meditate logged")
+                    }
+                }
                 .font(Theme.Typography.title)
                 .roundedDigits()
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
 
-                Text(selectedPractice.displayName)
+                Text(practiceName)
                     .font(Theme.Typography.roundedBody)
                     .foregroundStyle(Color.white.opacity(0.72))
             }
@@ -484,6 +493,7 @@ struct MeditationFlowView: View {
                     .background(Capsule().fill(Theme.Colors.meditate))
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("meditate_summary_done_button")
         }
         .padding(Theme.Spacing.xl)
     }
@@ -572,8 +582,6 @@ struct MeditationFlowView: View {
     }
 
     private func formatDuration(_ seconds: Int) -> String {
-        let mins = seconds / 60
-        let secs = seconds % 60
-        return String(format: "%d:%02d", mins, secs)
+        DayRules.formattedClockDuration(seconds, locale: L10n.locale(for: language))
     }
 }

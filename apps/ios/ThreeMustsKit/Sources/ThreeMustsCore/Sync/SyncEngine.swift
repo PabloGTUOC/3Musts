@@ -145,12 +145,16 @@ public actor SyncEngine {
             cursorRecord.firstTrackedDate = today
         }
 
-        onProgress(0.10, "Loading settings…")
+        let uiLang = AppGroupConfig.appLanguage == "en"
+            ? L10n.preferredDeviceLanguage()
+            : AppGroupConfig.appLanguage
+
+        onProgress(0.10, L10n.string("Loading settings…", language: uiLang))
         if let settings = try? await transport.fetchSettings() {
             try applyRemoteSettings(settings, in: context, cursorRecord: cursorRecord)
         }
 
-        onProgress(0.25, "Downloading 14-day plan…")
+        onProgress(0.25, L10n.string("Downloading 14-day plan…", language: uiLang))
         let toDate = DateCutoff.addDays(today, delta: 13)
         let plans = try await transport.fetchPlans(from: today, to: toDate, today: today)
         try upsertPlans(plans, in: context)
@@ -159,15 +163,15 @@ public actor SyncEngine {
         }
         try context.save()
 
-        onProgress(0.45, "Downloading exercise catalogue…")
+        onProgress(0.45, L10n.string("Downloading exercise catalogue…", language: uiLang))
         _ = try await refreshCatalogueAndMedia(in: context) { fraction in
             let scaled = 0.50 + fraction * 0.45
-            onProgress(scaled, "Caching exercise illustrations…")
+            onProgress(scaled, L10n.string("Caching exercise illustrations…", language: uiLang))
         }
 
-        onProgress(0.96, "Syncing history…")
+        onProgress(0.96, L10n.string("Syncing history…", language: uiLang))
         _ = try? await sync(today: today)
-        onProgress(1.0, "Ready")
+        onProgress(1.0, L10n.string("Ready", language: uiLang))
     }
 
     public func refreshCatalogueAndMedia(

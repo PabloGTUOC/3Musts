@@ -242,12 +242,20 @@ public enum IntentRepLogger {
         }
 
         let newTotal = eval.move.reps(for: resolvedBlock) + clampedReps
+        let lang = AppGroupConfig.appLanguage
         return Outcome(
             block: resolvedBlock,
             reps: clampedReps,
             newBlockTotal: newTotal,
             targetReps: targets.moveReps,
-            dialogMessage: "Logged +\(clampedReps) \(resolvedBlock.displayName) reps (\(newTotal)/\(targets.moveReps))."
+            dialogMessage: L10n.format(
+                "Logged +%lld %@ reps (%lld/%lld).",
+                language: lang,
+                clampedReps,
+                resolvedBlock.displayName(language: lang),
+                newTotal,
+                targets.moveReps
+            )
         )
     }
 }

@@ -153,7 +153,8 @@ struct ExerciseDetailSheet: View {
                     .background(Circle().fill(Theme.Colors.surface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close exercise details")
+            .accessibilityLabel(Text("Close exercise details"))
+            .accessibilityIdentifier("exercise_detail_close_button")
         }
     }
 
@@ -175,7 +176,11 @@ struct ExerciseDetailSheet: View {
                 HStack(spacing: 6) {
                     Image(systemName: isAnimatingMovement ? "square.grid.2x2" : "play.circle.fill")
                         .font(.caption.weight(.semibold))
-                    Text(isAnimatingMovement ? "Tap to show Start & Peak side by side" : "Tap images to animate movement")
+                    Text(
+                        isAnimatingMovement
+                            ? LocalizedStringKey("Tap to show Start & Peak side by side")
+                            : LocalizedStringKey("Tap images to animate movement")
+                    )
                         .font(Theme.Typography.caption)
                 }
                 .foregroundStyle(accentTextColor)
@@ -189,7 +194,11 @@ struct ExerciseDetailSheet: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(isAnimatingMovement ? "Animating movement. Double tap for side by side" : "Start and peak images. Double tap to animate")
+            .accessibilityLabel(
+                isAnimatingMovement
+                    ? Text("Animating movement. Double tap for side by side")
+                    : Text("Start and peak images. Double tap to animate")
+            )
         } else if let single = exercise.images.first {
             CachedExerciseImage(
                 relativePath: single.path,
@@ -215,7 +224,7 @@ struct ExerciseDetailSheet: View {
         }
     }
 
-    private func poseCard(label: String, path: String) -> some View {
+    private func poseCard(label: LocalizedStringKey, path: String) -> some View {
         VStack(spacing: Theme.Spacing.sm) {
             CachedExerciseImage(
                 relativePath: path,
@@ -242,15 +251,15 @@ struct ExerciseDetailSheet: View {
 
     private var chipsRow: some View {
         var tags: [String] = []
-        if let diff = exercise.difficultyLabel {
+        if let diff = exercise.difficultyLabel(language: store.language) {
             tags.append(diff)
         }
         if let block {
-            tags.append(block.displayName)
+            tags.append(block.displayName(language: store.language))
         } else {
-            tags.append("Stretch")
+            tags.append(Must.stretch.displayName(language: store.language))
         }
-        if let loadLabel = exercise.loadLabel {
+        if let loadLabel = exercise.loadLabel(language: store.language) {
             tags.append(loadLabel)
         }
 
@@ -369,7 +378,7 @@ struct ExerciseDetailSheet: View {
 
             WrappingFlowLayout(spacing: Theme.Spacing.sm) {
                 ForEach(primary, id: \.self) { muscleId in
-                    Text(MuscleFormatter.displayName(for: muscleId))
+                    Text(MuscleFormatter.displayName(for: muscleId, language: store.language))
                         .font(.system(.subheadline, design: .rounded, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, Theme.Spacing.md)
@@ -378,7 +387,7 @@ struct ExerciseDetailSheet: View {
                 }
 
                 ForEach(secondary, id: \.self) { muscleId in
-                    Text(MuscleFormatter.displayName(for: muscleId))
+                    Text(MuscleFormatter.displayName(for: muscleId, language: store.language))
                         .font(.system(.subheadline, design: .rounded, weight: .medium))
                         .foregroundStyle(Theme.Colors.primaryText)
                         .padding(.horizontal, Theme.Spacing.md)
@@ -396,8 +405,9 @@ struct ExerciseDetailSheet: View {
     // MARK: - Earlier Reps Note & Swap
 
     private func earlierRepsBanner(_ breakdown: [(exerciseName: String, reps: Int)]) -> some View {
-        let summary = breakdown.map { "\($0.reps) reps logged earlier today on \($0.exerciseName)" }
-            .joined(separator: " · ")
+        let summary = breakdown.map {
+            L10n.format("%lld reps logged earlier today on %@", language: store.language, $0.reps, $0.exerciseName)
+        }.joined(separator: " · ")
 
         return HStack(spacing: Theme.Spacing.md) {
             Image(systemName: "checkmark.circle.fill")
@@ -452,7 +462,7 @@ struct ExerciseDetailSheet: View {
         .buttonStyle(.plain)
         .padding(.top, Theme.Spacing.xs)
         .accessibilityIdentifier("swap_exercise_button")
-        .accessibilityLabel("Swap \(block.displayName) exercise")
+        .accessibilityLabel(Text("Swap \(block.displayName(language: store.language)) exercise"))
     }
 }
 
@@ -489,7 +499,7 @@ private struct CrossfadeMovementView: View {
             .padding(.horizontal, Theme.Spacing.md)
             .padding(.top, Theme.Spacing.sm)
 
-            Text(showPeak ? "Peak" : "Start")
+            Text(LocalizedStringKey(showPeak ? "Peak" : "Start"))
                 .font(.system(.caption, design: .rounded, weight: .bold))
                 .foregroundStyle(Theme.Colors.secondaryText)
                 .padding(.bottom, Theme.Spacing.sm)

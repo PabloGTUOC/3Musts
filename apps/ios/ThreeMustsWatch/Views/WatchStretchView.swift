@@ -216,7 +216,7 @@ struct WatchStretchView: View {
                 .font(.system(.headline, design: .rounded, weight: .bold))
                 .foregroundStyle(.white)
 
-            Text(done ? "Done today · Repeat anytime" : "10 min · 9 steps")
+            Text(LocalizedStringKey(done ? "Done today · Repeat anytime" : "10 min · 9 steps"))
                 .font(.system(.caption2, design: .rounded))
                 .foregroundStyle(.secondary)
 
@@ -235,7 +235,7 @@ struct WatchStretchView: View {
                         )
                     }
                 } label: {
-                    Text(done ? "Repeat" : "Start")
+                    Text(LocalizedStringKey(done ? "Repeat" : "Start"))
                         .font(.system(.headline, design: .rounded, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 40)
@@ -340,7 +340,7 @@ struct WatchStretchView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 if let side {
-                    Text(side.rawValue)
+                    Text(side.label(language: store.language))
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.Colors.stretch)
                 }
@@ -356,19 +356,23 @@ struct WatchStretchView: View {
                 Text("Get ready")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
-                Text(nextSide.map { "Next: \(nextName) (\($0.rawValue))" } ?? "Next: \(nextName)")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                Group {
+                    if let nextSide {
+                        Text("Next: \(nextName) (\(nextSide.label(language: store.language)))")
+                    } else {
+                        Text("Next: \(nextName)")
+                    }
+                }
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
             }
         }
     }
 
     private func summaryView(timeline: StretchTimeline?) -> some View {
         let secs = controller.finalActiveSeconds
-        let mins = secs / 60
-        let rem = secs % 60
-        let formatted = String(format: "%d:%02d", mins, rem)
+        let formatted = DayRules.formattedClockDuration(secs, locale: L10n.locale(for: store.language))
         let done = secs >= store.evaluation.stretch.targetSeconds
 
         return VStack(spacing: 10) {
@@ -376,7 +380,13 @@ struct WatchStretchView: View {
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(Theme.Colors.stretch)
 
-            Text(done ? "\(formatted) · Stretch done ✓" : "\(formatted) active")
+            Group {
+                if done {
+                    Text("\(formatted) · Stretch done ✓")
+                } else {
+                    Text("\(formatted) active")
+                }
+            }
                 .font(.system(.headline, design: .rounded, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)

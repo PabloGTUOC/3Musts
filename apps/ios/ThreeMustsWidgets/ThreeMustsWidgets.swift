@@ -101,22 +101,26 @@ private struct WidgetTripleRings: View {
 struct ThreeMustsWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ThreeMustsWidgetEntry
+    private var language: String { AppGroupConfig.appLanguage }
 
     var body: some View {
-        switch family {
-        case .systemSmall:
-            smallView
-        case .systemMedium:
-            mediumView
-        case .accessoryCircular:
-            accessoryCircularView
-        case .accessoryRectangular:
-            accessoryRectangularView
-        case .accessoryInline:
-            accessoryInlineView
-        default:
-            smallView
+        Group {
+            switch family {
+            case .systemSmall:
+                smallView
+            case .systemMedium:
+                mediumView
+            case .accessoryCircular:
+                accessoryCircularView
+            case .accessoryRectangular:
+                accessoryRectangularView
+            case .accessoryInline:
+                accessoryInlineView
+            default:
+                smallView
+            }
         }
+        .environment(\.locale, L10n.locale(for: language))
     }
 
     // Home Screen Small: triple concentric ring + "x of 3"
@@ -127,19 +131,19 @@ struct ThreeMustsWidgetEntryView: View {
             HStack(spacing: 12) {
                 mustLegendIcon(
                     symbol: Theme.Symbols.stretch,
-                    label: "Stretch",
+                    must: .stretch,
                     done: entry.snapshot.stretchDone,
                     color: Theme.Colors.stretch
                 )
                 mustLegendIcon(
                     symbol: Theme.Symbols.meditate,
-                    label: "Meditate",
+                    must: .meditate,
                     done: entry.snapshot.meditateDone,
                     color: Theme.Colors.meditate
                 )
                 mustLegendIcon(
                     symbol: Theme.Symbols.move,
-                    label: "Move",
+                    must: .move,
                     done: entry.snapshot.moveDone,
                     color: Theme.Colors.move
                 )
@@ -151,7 +155,7 @@ struct ThreeMustsWidgetEntryView: View {
         }
     }
 
-    private func mustLegendIcon(symbol: String, label: String, done: Bool, color: Color) -> some View {
+    private func mustLegendIcon(symbol: String, must: Must, done: Bool, color: Color) -> some View {
         HStack(spacing: 2) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
@@ -165,7 +169,11 @@ struct ThreeMustsWidgetEntryView: View {
         }
         .opacity(done ? 1.0 : 0.9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(done ? "done" : "remaining")")
+        .accessibilityLabel(
+            done
+                ? Text("\(must.displayName(language: language)), done")
+                : Text("\(must.displayName(language: language)), remaining")
+        )
     }
 
     // Home Screen Medium: 3 block rings + interactive "+10" button per block
@@ -221,6 +229,7 @@ struct ThreeMustsWidgetEntryView: View {
                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.Colors.secondaryText)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             Button(intent: AddRepsIntent(block: BlockAppEnum(block: block), reps: 10)) {
                 Text("+10")
@@ -347,33 +356,41 @@ struct QuickAddControlValue {
 
 struct QuickAddControlProvider: AppIntentControlValueProvider {
     func previewValue(configuration: ControlBlockConfiguration) -> QuickAddControlValue {
-        QuickAddControlValue(
+        let lang = AppGroupConfig.appLanguage
+        return QuickAddControlValue(
             selectedBlock: configuration.block,
-            subtitle: "+10 \(label(for: configuration.block))"
+            subtitle: L10n.format("+10 %@", language: lang, label(for: configuration.block, language: lang))
         )
     }
 
     func currentValue(configuration: ControlBlockConfiguration) async throws -> QuickAddControlValue {
+        let lang = AppGroupConfig.appLanguage
         let block = configuration.block
         if let fixed = block.fixedBlock {
-            return QuickAddControlValue(selectedBlock: block, subtitle: "+10 \(fixed.displayName)")
+            return QuickAddControlValue(
+                selectedBlock: block,
+                subtitle: L10n.format("+10 %@", language: lang, fixed.displayName(language: lang))
+            )
         }
         let isSignedIn = KeychainSessionStore().load() != nil
         if let container = try? PersistenceContainer.makeContainer() {
             let snap = WidgetSnapshotLoader.load(modelContainer: container, isSignedIn: isSignedIn)
             if let next = snap.firstIncompleteBlock {
-                return QuickAddControlValue(selectedBlock: block, subtitle: "+10 \(next.displayName)")
+                return QuickAddControlValue(
+                    selectedBlock: block,
+                    subtitle: L10n.format("+10 %@", language: lang, next.displayName(language: lang))
+                )
             }
         }
-        return QuickAddControlValue(selectedBlock: block, subtitle: "+10 Reps")
+        return QuickAddControlValue(selectedBlock: block, subtitle: L10n.string("+10 Reps", language: lang))
     }
 
-    private func label(for selection: ControlBlockSelection) -> String {
+    private func label(for selection: ControlBlockSelection, language: String) -> String {
         switch selection {
-        case .nextIncomplete: return "Next"
-        case .legs: return "Legs"
-        case .core: return "Core"
-        case .upper: return "Upper"
+        case .nextIncomplete: return L10n.string("Next", language: language)
+        case .legs: return Block.legs.displayName(language: language)
+        case .core: return Block.core.displayName(language: language)
+        case .upper: return Block.upper.displayName(language: language)
         }
     }
 }

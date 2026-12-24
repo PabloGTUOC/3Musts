@@ -28,7 +28,7 @@ struct WatchMoveView: View {
 
                 // Selected exercise name + L+R badge
                 HStack(spacing: 4) {
-                    Text(exercise?.localizedName(language: store.language) ?? selectedBlock.displayName)
+                    Text(exercise?.localizedName(language: store.language) ?? selectedBlock.displayName(language: store.language))
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -135,7 +135,7 @@ struct WatchMoveView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!store.canUndo(block: selectedBlock))
-                    .accessibilityLabel("Undo")
+                    .accessibilityLabel(Text("Undo"))
                 }
             }
             .padding(.horizontal, 6)
@@ -173,8 +173,10 @@ struct WatchMoveView: View {
                         .foregroundStyle(reps >= target ? tint : .white)
                 }
 
-                Text(block.displayName)
+                Text(block.displayName(language: store.language))
                     .font(.system(size: 10, weight: selected ? .bold : .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(selected ? tint : .secondary)
             }
             .frame(maxWidth: .infinity)

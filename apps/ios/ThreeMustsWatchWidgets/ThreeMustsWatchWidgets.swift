@@ -47,18 +47,22 @@ struct WatchComplicationProvider: TimelineProvider {
 struct ThreeMustsWatchWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: WatchComplicationEntry
+    private var language: String { AppGroupConfig.appLanguage }
 
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            circularView
-        case .accessoryRectangular:
-            rectangularView
-        case .accessoryInline:
-            inlineView
-        default:
-            circularView
+        Group {
+            switch family {
+            case .accessoryCircular:
+                circularView
+            case .accessoryRectangular:
+                rectangularView
+            case .accessoryInline:
+                inlineView
+            default:
+                circularView
+            }
         }
+        .environment(\.locale, L10n.locale(for: language))
     }
 
     private var circularView: some View {

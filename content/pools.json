@@ -229,6 +229,22 @@
   ],
   "overrides": {
     "fedb:Arm_Circles": {
+      "names": {
+        "es": "Círculos con los brazos",
+        "de": "Armkreisen"
+      },
+      "instructions": {
+        "es": [
+          "Ponte de pie y extiende ambos brazos rectos hacia los lados, paralelos al suelo y en ángulo de 90 grados respecto al torso. Esta es tu posición inicial.",
+          "Empieza a trazar círculos lentos de unos 30 cm de diámetro con cada brazo extendido. Respira con normalidad durante el movimiento.",
+          "Mantén el movimiento circular unos diez segundos y luego invierte el sentido para girar hacia el lado contrario."
+        ],
+        "de": [
+          "Stelle dich aufrecht hin und strecke beide Arme gerade zur Seite aus, parallel zum Boden und im 90-Grad-Winkel zum Oberkörper. Das ist deine Ausgangsposition.",
+          "Beginne langsam, mit jedem ausgestreckten Arm kleine Kreise von etwa 30 cm Durchmesser zu zeichnen. Atme dabei ganz normal weiter.",
+          "Setze die Kreisbewegung etwa zehn Sekunden lang fort und wechsle dann in die entgegengesetzte Richtung."
+        ]
+      },
       "tips": {
         "en": [
           "Keep your shoulders relaxed and away from your ears throughout the circles.",

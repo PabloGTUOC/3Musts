@@ -6,21 +6,28 @@ struct ProfileView: View {
 
     @State private var sessions: [SessionInfoValue] = []
     @State private var sessionsLoading = false
-    @State private var sessionsError: String?
-    @State private var workTimeError: String?
+    @State private var sessionsError: LocalizedStringKey?
+    @State private var workTimeError: LocalizedStringKey?
 
     @State private var versionTapCount = 0
     @State private var showDebugServerCard = false
-    @State private var healthErrorHint: String?
+    @State private var healthErrorHint: LocalizedStringKey?
 
-    private let weekdayItems: [(iso: Int, short: String)] = [
-        (1, "M"), (2, "T"), (3, "W"), (4, "T"), (5, "F"), (6, "S"), (7, "S")
-    ]
+    private var weekdayItems: [(iso: Int, short: String, full: String)] {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: store.language)
+        let veryShort = formatter.veryShortWeekdaySymbols ?? ["S", "M", "T", "W", "T", "F", "S"]
+        let fullNames = formatter.weekdaySymbols ?? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let order = [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 0)]
+        return order.map { iso, idx in
+            (iso: iso, short: veryShort[idx], full: fullNames[idx])
+        }
+    }
     private let languageItems: [(code: String, label: String)] = [
         ("en", "English"), ("de", "Deutsch"), ("es", "Español")
     ]
 
-    private var appVersion: String {
+    private var appVersion: LocalizedStringKey {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "Version \(short) (\(build))"
@@ -82,13 +89,19 @@ struct ProfileView: View {
             Spacer()
 
             if store.pendingSyncCount > 0 || store.isOffline {
-                Text(store.isOffline ? "Offline" : "\(store.pendingSyncCount) pending")
-                    .font(.caption2.weight(.semibold))
-                    .roundedDigits()
-                    .foregroundStyle(Theme.Colors.secondaryText)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Theme.Colors.surface))
+                Group {
+                    if store.isOffline {
+                        Text("Offline")
+                    } else {
+                        Text("\(store.pendingSyncCount) pending")
+                    }
+                }
+                .font(.caption2.weight(.semibold))
+                .roundedDigits()
+                .foregroundStyle(Theme.Colors.secondaryText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Theme.Colors.surface))
             }
         }
     }
@@ -144,7 +157,11 @@ struct ProfileView: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Weekday \(item.iso), \(active ? "enabled" : "disabled")")
+                    .accessibilityLabel(
+                        active
+                            ? Text("\(item.full), enabled")
+                            : Text("\(item.full), disabled")
+                    )
                 }
             }
 
@@ -221,7 +238,7 @@ struct ProfileView: View {
                             Haptics.impact(.light)
                             store.updateSettings(nudgeInterval: interval)
                         } label: {
-                            Text("\(interval) min")
+                            Text(DayRules.formattedMinutes(interval, locale: L10n.locale(for: store.language)))
                                 .font(.system(.subheadline, design: .rounded, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(selected ? .white : Theme.Colors.primaryText)
@@ -310,6 +327,7 @@ struct ProfileView: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("language_option_\(item.code)")
                     }
                 }
             }
@@ -338,7 +356,7 @@ struct ProfileView: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Refresh devices")
+                    .accessibilityLabel(Text("Refresh devices"))
                 }
             }
 
@@ -347,7 +365,11 @@ struct ProfileView: View {
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.secondaryText)
             } else if sessions.isEmpty {
-                Text(store.isOffline ? "Connect to manage signed-in devices." : "No active sessions found.")
+                Text(
+                    store.isOffline
+                        ? LocalizedStringKey("Connect to manage signed-in devices.")
+                        : LocalizedStringKey("No active sessions found.")
+                )
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.secondaryText)
             } else {
@@ -537,6 +559,7 @@ struct ProfileView: View {
 
     private func formattedSessionDate(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: store.language)
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

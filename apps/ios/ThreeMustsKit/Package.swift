@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ThreeMustsKit",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v18),
         .watchOS(.v11),
@@ -42,6 +43,9 @@ let package = Package(
                 "ThreeMustsAPI",
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession")
+            ],
+            resources: [
+                .process("Resources")
             ]
         ),
         .target(

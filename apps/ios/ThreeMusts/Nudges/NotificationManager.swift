@@ -70,9 +70,13 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     #if DEBUG
     func scheduleTestNudgeNow() async {
         registerCategories()
+        let lang = store?.language ?? AppGroupConfig.appLanguage
         let content = UNMutableNotificationContent()
-        content.title = "Time to move"
-        content.body = "Legs 40 left · Core 100 left · Upper 65 left"
+        content.title = L10n.string("Time to move", language: lang)
+        content.body = NudgeScheduler.repNudgeBody(
+            remaining: RemainingRepsByBlock(legs: 40, core: 100, upper: 65),
+            language: lang
+        )
         content.sound = .default
         content.categoryIdentifier = NudgeCategory.reps
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
@@ -121,7 +125,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
             missingMusts: missing,
             isDayComplete: evaluation.complete,
             horizonDays: 3,
-            defaultBlockTarget: target
+            defaultBlockTarget: target,
+            language: settings.language
         )
 
         var cal = Calendar(identifier: .gregorian)

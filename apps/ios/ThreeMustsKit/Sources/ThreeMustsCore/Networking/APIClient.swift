@@ -44,10 +44,10 @@ public enum APIError: Error, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidCredentials(let msg): return msg
-        case .unauthorized: return "Session expired. Please sign in again."
+        case .unauthorized: return L10n.string("Session expired. Please sign in again.")
         case .network(let msg): return msg
-        case .server(let code, let msg): return "Server error (\(code)): \(msg)"
-        case .decoding(let msg): return "Unexpected response format: \(msg)"
+        case .server(let code, let msg): return L10n.format("Server error (%lld): %@", code, msg)
+        case .decoding(let msg): return L10n.format("Unexpected response format: %@", msg)
         }
     }
 }

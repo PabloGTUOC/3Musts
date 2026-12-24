@@ -727,11 +727,13 @@ public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
     }
 
     public func localizedName(language: String = "en") -> String {
-        names[language] ?? names["en"] ?? id
+        let lang = L10n.normalizedLanguage(language)
+        return names[lang] ?? names["en"] ?? id
     }
 
     public func localizedDescription(language: String = "en") -> String? {
-        let text = description?[language] ?? description?["en"]
+        let lang = L10n.normalizedLanguage(language)
+        let text = description?[lang] ?? description?["en"]
         guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
@@ -739,11 +741,13 @@ public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
     }
 
     public func localizedInstructions(language: String = "en") -> [String] {
-        instructions[language] ?? instructions["en"] ?? []
+        let lang = L10n.normalizedLanguage(language)
+        return instructions[lang] ?? instructions["en"] ?? []
     }
 
     public func localizedTips(language: String = "en") -> [String] {
-        tips?[language] ?? tips?["en"] ?? []
+        let lang = L10n.normalizedLanguage(language)
+        return tips?[lang] ?? tips?["en"] ?? []
     }
 
     public var startImage: CatalogueExerciseImage? {
@@ -770,15 +774,28 @@ public struct CatalogueExercise: Codable, Sendable, Equatable, Identifiable {
     }
 
     public var difficultyLabel: String? {
+        difficultyLabel(language: AppGroupConfig.appLanguage)
+    }
+
+    public func difficultyLabel(language: String) -> String? {
         guard let difficulty, !difficulty.isEmpty else { return nil }
-        return difficulty.prefix(1).uppercased() + difficulty.dropFirst().lowercased()
+        switch difficulty.lowercased() {
+        case "beginner": return L10n.string("Beginner", language: language)
+        case "intermediate": return L10n.string("Intermediate", language: language)
+        case "advanced": return L10n.string("Advanced", language: language)
+        default: return difficulty.prefix(1).uppercased() + difficulty.dropFirst().lowercased()
+        }
     }
 
     public var loadLabel: String? {
+        loadLabel(language: AppGroupConfig.appLanguage)
+    }
+
+    public func loadLabel(language: String) -> String? {
         switch load {
-        case "H": return "High load"
-        case "M": return "Medium load"
-        case "L": return "Low load"
+        case "H": return L10n.string("High load", language: language)
+        case "M": return L10n.string("Medium load", language: language)
+        case "L": return L10n.string("Low load", language: language)
         default: return nil
         }
     }
@@ -892,10 +909,12 @@ public struct CatalogueMeditationPractice: Codable, Sendable, Equatable, Identif
     public var script: [String: CatalogueMeditationPracticeScript]?
 
     public func localizedName(language: String = "en") -> String {
-        names?[language] ?? names?["en"] ?? name
+        let lang = L10n.normalizedLanguage(language)
+        return names?[lang] ?? names?["en"] ?? name
     }
 
     public func localizedDescription(language: String = "en") -> String {
-        descriptions?[language] ?? descriptions?["en"] ?? description ?? guidance.first ?? ""
+        let lang = L10n.normalizedLanguage(language)
+        return descriptions?[lang] ?? descriptions?["en"] ?? description ?? guidance.first ?? ""
     }
 }

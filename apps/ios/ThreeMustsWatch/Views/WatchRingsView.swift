@@ -65,27 +65,33 @@ struct WatchRingsView: View {
             )
 
             VStack(spacing: 2) {
-                Text(store.evaluation.complete ? "All three done ✓" : "\(repsLeft) reps left")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(store.evaluation.complete ? Theme.Colors.move : .white)
+                Group {
+                    if store.evaluation.complete {
+                        Text("All three done ✓")
+                    } else {
+                        Text("\(repsLeft) reps left")
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(store.evaluation.complete ? Theme.Colors.move : .white)
 
                 HStack(spacing: 12) {
                     miniMustSymbol(
                         Theme.Symbols.stretch,
-                        label: "Stretch",
+                        must: .stretch,
                         done: store.evaluation.stretch.done,
                         color: Theme.Colors.stretch
                     )
                     miniMustSymbol(
                         Theme.Symbols.meditate,
-                        label: "Meditate",
+                        must: .meditate,
                         done: store.evaluation.meditate.done,
                         color: Theme.Colors.meditate
                     )
                     miniMustSymbol(
                         Theme.Symbols.move,
-                        label: "Move",
+                        must: .move,
                         done: store.evaluation.move.done,
                         color: Theme.Colors.move
                     )
@@ -98,7 +104,7 @@ struct WatchRingsView: View {
         .background(Color.black)
     }
 
-    private func miniMustSymbol(_ symbol: String, label: String, done: Bool, color: Color) -> some View {
+    private func miniMustSymbol(_ symbol: String, must: Must, done: Bool, color: Color) -> some View {
         HStack(spacing: 3) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
@@ -112,6 +118,10 @@ struct WatchRingsView: View {
         }
         .opacity(done ? 1.0 : 0.9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(done ? "done" : "remaining")")
+        .accessibilityLabel(
+            done
+                ? Text("\(must.displayName(language: store.language)), done")
+                : Text("\(must.displayName(language: store.language)), remaining")
+        )
     }
 }

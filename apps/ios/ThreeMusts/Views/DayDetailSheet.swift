@@ -71,13 +71,19 @@ struct DayDetailSheet: View {
     private func headerRow(eval: DayEvaluation) -> some View {
         HStack(alignment: .top, spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(DateCutoff.formattedHeaderDate(for: localDate))
+                Text(DateCutoff.formattedHeaderDate(for: localDate, locale: L10n.locale(for: store.language)))
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.Colors.primaryText)
                     .accessibilityIdentifier("day_detail_title")
 
                 HStack(spacing: Theme.Spacing.sm) {
-                    Text(eval.complete ? "All 3 musts done" : "\(eval.mustsDone) of 3 musts done")
+                    Group {
+                        if eval.complete {
+                            Text("All 3 musts done")
+                        } else {
+                            Text("\(eval.mustsDone) of 3 musts done")
+                        }
+                    }
                         .font(.system(.caption, design: .rounded, weight: .bold))
                         .foregroundStyle(eval.complete ? Theme.Colors.move : Theme.Colors.secondaryText)
                         .padding(.horizontal, 10)
@@ -108,7 +114,8 @@ struct DayDetailSheet: View {
                     .background(Circle().fill(Theme.Colors.surface))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close day detail")
+            .accessibilityLabel(Text("Close day detail"))
+            .accessibilityIdentifier("day_detail_close_button")
         }
     }
 
@@ -181,10 +188,10 @@ struct DayDetailSheet: View {
     }
 
     private func mustStatusRow(
-        title: String,
+        title: LocalizedStringKey,
         symbol: String,
         color: Color,
-        valueText: String,
+        valueText: LocalizedStringKey,
         done: Bool
     ) -> some View {
         HStack(spacing: Theme.Spacing.md) {
@@ -226,7 +233,7 @@ struct DayDetailSheet: View {
                 ForEach(Block.allCases, id: \.self) { block in
                     let exId = plan?.exerciseId(for: block)
                     let exName = exId.flatMap { store.catalogueExercise(id: $0)?.localizedName(language: store.language) }
-                        ?? block.displayName
+                        ?? block.displayName(language: store.language)
                     let reps = eval.move.reps(for: block)
                     let target = eval.move.targetReps
                     let tint = Theme.Colors.color(for: block)
@@ -234,7 +241,7 @@ struct DayDetailSheet: View {
                     HStack(spacing: Theme.Spacing.sm) {
                         Circle().fill(tint).frame(width: 8, height: 8)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(block.displayName)
+                            Text(block.displayName(language: store.language))
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(Theme.Colors.textColor(for: block))
                             Text(exName)
@@ -259,14 +266,15 @@ struct DayDetailSheet: View {
                     .foregroundStyle(Theme.Colors.secondaryText)
             } else {
                 VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                    Text(isToday ? "Chunks (swipe left to delete)" : "Chunks")
+                    Text(isToday ? LocalizedStringKey("Chunks (swipe left to delete)") : LocalizedStringKey("Chunks"))
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.secondaryText)
 
                     ForEach(repEntries, id: \.id) { entry in
                         RepChunkRow(
                             entry: entry,
-                            exerciseName: store.catalogueExercise(id: entry.exerciseId)?.localizedName(language: store.language) ?? entry.block.displayName,
+                            exerciseName: store.catalogueExercise(id: entry.exerciseId)?.localizedName(language: store.language) ?? entry.block.displayName(language: store.language),
+                            language: store.language,
                             isEditable: isToday
                         ) {
                             Haptics.impact(.light)
@@ -298,7 +306,7 @@ struct DayDetailSheet: View {
                         selectedAddBlock = block
                         Haptics.impact(.light)
                     } label: {
-                        Text(block.displayName)
+                        Text(block.displayName(language: store.language))
                             .font(.system(.subheadline, design: .rounded, weight: .semibold))
                             .foregroundStyle(selected ? .white : Theme.Colors.primaryText)
                             .frame(maxWidth: .infinity)
@@ -404,7 +412,11 @@ struct DayDetailSheet: View {
                         Image(systemName: session.practice.symbolName)
                             .foregroundStyle(Theme.Colors.meditate)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(session.practice.displayName) · \(formatMinutesSeconds(session.seconds))")
+                            let practiceName = store.catalogue?.meditations.practices?
+                                .first { $0.id == session.practice.rawValue }?
+                                .localizedName(language: store.language)
+                                ?? session.practice.displayName(language: store.language)
+                            Text("\(practiceName) · \(formatMinutesSeconds(session.seconds))")
                                 .font(Theme.Typography.roundedBody)
                                 .roundedDigits()
                                 .foregroundStyle(Theme.Colors.primaryText)
@@ -450,13 +462,12 @@ struct DayDetailSheet: View {
     }
 
     private func formatMinutesSeconds(_ totalSeconds: Int) -> String {
-        let m = totalSeconds / 60
-        let s = totalSeconds % 60
-        return String(format: "%d:%02d", m, s)
+        DayRules.formattedClockDuration(totalSeconds, locale: L10n.locale(for: store.language))
     }
 
     private func formattedTime(_ date: Date, tzId: String) -> String {
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: store.language)
         formatter.timeZone = TimeZone(identifier: tzId) ?? .current
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
@@ -468,6 +479,7 @@ struct DayDetailSheet: View {
 private struct RepChunkRow: View {
     let entry: RepEntryRecord
     let exerciseName: String
+    let language: String
     let isEditable: Bool
     let onDelete: () -> Void
 
@@ -512,7 +524,7 @@ private struct RepChunkRow: View {
                     Text(exerciseName)
                         .font(.system(.subheadline, design: .rounded, weight: .medium))
                         .foregroundStyle(Theme.Colors.primaryText)
-                    Text("\(formattedTime(entry.occurredAt, tzId: entry.timezone)) · \(entry.device)")
+                    Text("\(formattedTime(entry.occurredAt, tzId: entry.timezone)) · \(entry.device == "watch" ? "Watch" : "iPhone")")
                         .font(.caption2)
                         .roundedDigits()
                         .foregroundStyle(Theme.Colors.secondaryText)
@@ -530,7 +542,7 @@ private struct RepChunkRow: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Delete \(entry.reps) reps chunk")
+                    .accessibilityLabel(Text("Delete \(entry.reps) reps chunk"))
                     .accessibilityIdentifier("delete_chunk_\(entry.id.uuidString)")
                 }
             }
@@ -564,6 +576,7 @@ private struct RepChunkRow: View {
 
     private func formattedTime(_ date: Date, tzId: String) -> String {
         let formatter = DateFormatter()
+        formatter.locale = L10n.locale(for: language)
         formatter.timeZone = TimeZone(identifier: tzId) ?? .current
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)

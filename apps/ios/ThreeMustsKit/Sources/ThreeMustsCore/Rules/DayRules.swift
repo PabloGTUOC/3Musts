@@ -234,18 +234,27 @@ public enum DateCutoff {
         return ((delta % 2) + 2) % 2 == 0 ? "A" : "B"
     }
 
-    /// Formats a `YYYY-MM-DD` date into a warm header date like "Wednesday, 23 Dec".
+    /// Formats a `YYYY-MM-DD` date into a warm header date like "Wednesday, 23 Dec" (or "miércoles, 24 dic", "Mittwoch, 24. Dez.").
     public static func formattedHeaderDate(for localDate: String, locale: Locale = .current) -> String {
         guard let date = parseDate(localDate) else { return localDate }
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "EEEE, d MMM"
+        formatter.setLocalizedDateFormatFromTemplate("EEEEdMMM")
         return formatter.string(from: date)
     }
 }
 
 public enum DayRules {
+    /// Formats a duration in seconds using locale-aware positional mm:ss formatting (e.g. "9:42").
+    public static func formattedClockDuration(_ seconds: Int, locale: Locale = .current) -> String {
+        Duration.seconds(max(0, seconds)).formatted(.time(pattern: .minuteSecond).locale(locale))
+    }
+
+    /// Formats a minute count with localized abbreviated units (e.g. "5 min" / "5 Min.").
+    public static func formattedMinutes(_ minutes: Int, locale: Locale = .current) -> String {
+        Duration.seconds(max(0, minutes) * 60).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
+    }
     /// Evaluates completion and totals for a single `localDate`, mirroring backend `evaluateDay`.
     public static func evaluateDay(
         localDate: String,
