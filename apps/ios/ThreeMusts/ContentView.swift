@@ -61,18 +61,23 @@ struct MainTabView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: AppTab = .today
+    /// Height of the floating tab bar, so the last card scrolls clear of it.
+    static let tabBarClearance: CGFloat = 76
 
     var body: some View {
         TabView(selection: $selectedTab) {
             TodayView()
+                .safeAreaPadding(.bottom, Self.tabBarClearance)
                 .tag(AppTab.today)
                 .toolbarVisibility(.hidden, for: .tabBar)
 
             HistoryView()
+                .safeAreaPadding(.bottom, Self.tabBarClearance)
                 .tag(AppTab.history)
                 .toolbarVisibility(.hidden, for: .tabBar)
 
             ProfileView()
+                .safeAreaPadding(.bottom, Self.tabBarClearance)
                 .tag(AppTab.profile)
                 .toolbarVisibility(.hidden, for: .tabBar)
         }

@@ -62,6 +62,7 @@ struct StretchPlayerView: View {
             timer.start(at: now)
             segmentStartedAt = now
             currentSegmentActiveStart = now
+            SoftBellPlayer.shared.playGo() // the first posture starts right away
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -120,6 +121,9 @@ struct StretchPlayerView: View {
             .padding(.horizontal, Theme.Spacing.lg)
             .padding(.vertical, Theme.Spacing.sm)
             .onChange(of: displaySeconds) { _, newVal in
+                if segment.isTransition && (1...3).contains(newVal) && !timer.isPaused {
+                    SoftBellPlayer.shared.playTick()
+                }
                 if newVal == 0 && !timer.isPaused {
                     advanceSegment(timeline: timeline, at: now)
                 }
@@ -611,7 +615,14 @@ struct StretchPlayerView: View {
             segmentStartedAt = now
             showTips = false
             Haptics.impact(.medium)
+            // Sound cues: a chime when a posture ends, a rising "go" when the next one starts.
+            if timeline.segments[currentSegmentIndex].isTransition {
+                SoftBellPlayer.shared.playChime()
+            } else {
+                SoftBellPlayer.shared.playGo()
+            }
         } else {
+            SoftBellPlayer.shared.playChime()
             finishAndClose(completedAll: true)
         }
     }

@@ -199,44 +199,62 @@ struct CachedExerciseImage: View {
 @MainActor
 final class SoftBellPlayer {
     static let shared = SoftBellPlayer()
-    private var player: AVAudioPlayer?
-    private let wavData: Data
+    private var players: [AVAudioPlayer] = []
+    private let chimeData: Data
+    private let goData: Data
+    private let tickData: Data
 
     private init() {
-        self.wavData = Self.synthesizeSoftBellWAV()
+        // Meditation bell / end-of-hold chime: warm 528 Hz with a soft overtone.
+        self.chimeData = Self.wav(duration: 1.4) { t in
+            let wave = 0.72 * sin(2 * .pi * 528 * t) + 0.28 * sin(2 * .pi * 1056 * t) * exp(-2 * t)
+            return wave * min(1, t / 0.015) * exp(-3.2 * t) * 0.45
+        }
+        // Hold start: two quick rising notes (G5 → C6), bright but short.
+        self.goData = Self.wav(duration: 0.55) { t in
+            let f = t < 0.14 ? 784.0 : 1046.5
+            let local = t < 0.14 ? t : t - 0.14
+            let env = min(1, local / 0.008) * exp(-(t < 0.14 ? 9.0 : 6.0) * local)
+            return sin(2 * .pi * f * t) * env * 0.42
+        }
+        // Countdown tick before a hold starts.
+        self.tickData = Self.wav(duration: 0.12) { t in
+            sin(2 * .pi * 1320 * t) * min(1, t / 0.004) * exp(-38 * t) * 0.32
+        }
     }
 
-    func playChime() {
+    /// Meditation segment bell; also played when a stretch hold ends.
+    func playChime() { play(chimeData, volume: 0.35) }
+    /// A stretch hold begins.
+    func playGo() { play(goData, volume: 0.5) }
+    /// "3, 2, 1" during the stretch "Get ready" transition.
+    func playTick() { play(tickData, volume: 0.35) }
+
+    private func play(_ data: Data, volume: Float) {
         do {
             let session = AVAudioSession.sharedInstance()
             if session.category != .playback {
-                try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+                // Audible with the ring switch on silent (a workout timer), mixed over music.
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             }
             try session.setActive(true)
-            let p = try AVAudioPlayer(data: wavData)
-            p.volume = 0.35
+            let p = try AVAudioPlayer(data: data)
+            p.volume = volume
             p.prepareToPlay()
             p.play()
-            self.player = p
+            players.removeAll { !$0.isPlaying }
+            players.append(p)
         } catch {
             // Silently ignore in environments without audio output
         }
     }
 
-    private static func synthesizeSoftBellWAV() -> Data {
+    private static func wav(duration: Double, _ sample: (Double) -> Double) -> Data {
         let sampleRate = 22050
-        let duration = 1.4
         let count = Int(Double(sampleRate) * duration)
         var samples = [Int16](repeating: 0, count: count)
-
-        let f1 = 528.0 // gentle warm C5-ish chime
-        let f2 = 1056.0
         for i in 0..<count {
-            let t = Double(i) / Double(sampleRate)
-            let attack = min(1.0, t / 0.015)
-            let decay = exp(-3.2 * t)
-            let wave = 0.72 * sin(2.0 * .pi * f1 * t) + 0.28 * sin(2.0 * .pi * f2 * t) * exp(-2.0 * t)
-            let value = wave * attack * decay * 0.45
+            let value = sample(Double(i) / Double(sampleRate))
             samples[i] = Int16(max(-1.0, min(1.0, value)) * Double(Int16.max))
         }
 
@@ -303,24 +321,7 @@ final class MeditationSpeechPlayer {
     }
 
     static func bestVoice(for language: String) -> AVSpeechSynthesisVoice? {
-        let prefix = languagePrefix(for: language)
-        let matching = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.lowercased().hasPrefix(prefix)
-        }
-        let currentLocaleId = Locale.current.identifier.replacingOccurrences(of: "_", with: "-").lowercased()
-
-        let sorted = matching.sorted { lhs, rhs in
-            if lhs.quality != rhs.quality {
-                return lhs.quality.rawValue > rhs.quality.rawValue
-            }
-            let lhsLocal = lhs.language.lowercased() == currentLocaleId
-            let rhsLocal = rhs.language.lowercased() == currentLocaleId
-            if lhsLocal != rhsLocal {
-                return lhsLocal
-            }
-            return lhs.identifier < rhs.identifier
-        }
-        return sorted.first ?? AVSpeechSynthesisVoice(language: prefix)
+        VoicePicker.best(for: languagePrefix(for: language))
     }
 
     static func hasEnhancedVoice(for language: String) -> Bool {
@@ -348,10 +349,8 @@ final class MeditationSpeechPlayer {
         prepareAudioSession()
         let utterance = AVSpeechUtterance(string: trimmed)
         utterance.voice = Self.bestVoice(for: language)
-        // Calm, measured pace (~2.6 words/s) and slightly warmer pitch
-        let targetRate: Float = 0.42
-        utterance.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, targetRate))
-        utterance.pitchMultiplier = 0.94
+        utterance.rate = VoicePicker.calmRate
+        utterance.pitchMultiplier = 1.0 // pitch shifting makes synthetic voices sound eerie
         utterance.preUtteranceDelay = 0.0
         utterance.postUtteranceDelay = 0.1
         synthesizer.speak(utterance)

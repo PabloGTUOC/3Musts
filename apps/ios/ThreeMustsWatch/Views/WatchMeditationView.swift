@@ -146,8 +146,8 @@ final class WatchMeditationController: NSObject, WKExtendedRuntimeSessionDelegat
     private func speak(_ text: String) {
         let prefix = language.lowercased().hasPrefix("es") ? "es" : (language.lowercased().hasPrefix("de") ? "de" : "en")
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: prefix)
-        utterance.rate = 0.42
+        utterance.voice = VoicePicker.best(for: prefix)
+        utterance.rate = VoicePicker.calmRate
         synthesizer.speak(utterance)
     }
 
