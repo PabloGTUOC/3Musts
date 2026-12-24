@@ -29,8 +29,11 @@ docker run -d \
   -e "POSTGRES_DB=${RESTORE_DB}" \
   postgres:16-alpine >/dev/null
 
-for _ in $(seq 1 30); do
-  if docker exec "${CONTAINER_NAME}" pg_isready -U "${RESTORE_USER}" -d "${RESTORE_DB}" >/dev/null 2>&1; then
+# The postgres image starts a temporary server for init, stops it, then starts the real one.
+# pg_isready can succeed during the temporary phase, so wait for init to finish first.
+for _ in $(seq 1 60); do
+  if docker logs "${CONTAINER_NAME}" 2>&1 | grep -q "PostgreSQL init process complete" \
+    && docker exec "${CONTAINER_NAME}" pg_isready -U "${RESTORE_USER}" -d "${RESTORE_DB}" >/dev/null 2>&1; then
     break
   fi
   sleep 1

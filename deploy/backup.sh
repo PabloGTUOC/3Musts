@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Dumps contain password hashes and tokens: owner-only files.
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/.env" ]]; then
@@ -10,6 +12,8 @@ if [[ -f "${SCRIPT_DIR}/.env" ]]; then
 fi
 
 BACKUP_DIR="${BACKUP_DIR:-/srv/remotemount/MyCloudNAS/3musts-backups}"
+# The backup NAS mount that BACKUP_DIR lives on. The guard checks this, not BACKUP_DIR itself.
+BACKUP_MOUNT="${BACKUP_MOUNT:-/srv/remotemount/MyCloudNAS}"
 POSTGRES_USER="${POSTGRES_USER:-postgres}"
 POSTGRES_DB="${POSTGRES_DB:-threemusts}"
 
@@ -27,10 +31,17 @@ is_mountpoint() {
 }
 
 if [[ "${BACKUP_ALLOW_NON_MOUNT:-0}" != "1" ]]; then
-  if [[ ! -d "${BACKUP_DIR}" ]] || ! is_mountpoint "${BACKUP_DIR}"; then
-    echo "Error: BACKUP_DIR (${BACKUP_DIR}) is not a mountpoint; aborting backup." >&2
+  if ! is_mountpoint "${BACKUP_MOUNT}"; then
+    echo "Error: BACKUP_MOUNT (${BACKUP_MOUNT}) is not mounted; aborting backup." >&2
     exit 1
   fi
+  case "${BACKUP_DIR}/" in
+    "${BACKUP_MOUNT}/"*) ;;
+    *)
+      echo "Error: BACKUP_DIR (${BACKUP_DIR}) is not inside BACKUP_MOUNT (${BACKUP_MOUNT}); aborting backup." >&2
+      exit 1
+      ;;
+  esac
 fi
 
 DAILY_DIR="${BACKUP_DIR}/daily"
