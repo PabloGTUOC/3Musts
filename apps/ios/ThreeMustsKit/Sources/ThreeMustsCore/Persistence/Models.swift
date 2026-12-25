@@ -918,3 +918,87 @@ public struct CatalogueMeditationPractice: Codable, Sendable, Equatable, Identif
         return descriptions?[lang] ?? descriptions?["en"] ?? description ?? guidance.first ?? ""
     }
 }
+
+// MARK: - Invites
+
+public struct InvitePreviewValue: Equatable, Sendable {
+    public var email: String
+    public var expiresAt: Date
+
+    public init(email: String, expiresAt: Date) {
+        self.email = email
+        self.expiresAt = expiresAt
+    }
+}
+
+public struct InviteItemValue: Identifiable, Equatable, Sendable {
+    public var id: String { code }
+    public var code: String
+    public var email: String
+    public var role: String
+    public var createdAt: Date
+    public var expiresAt: Date
+    public var acceptedAt: Date?
+    public var url: String
+
+    public var isAccepted: Bool { acceptedAt != nil }
+    public func isExpired(now: Date = Date()) -> Bool {
+        acceptedAt == nil && expiresAt <= now
+    }
+    public func isPending(now: Date = Date()) -> Bool {
+        acceptedAt == nil && expiresAt > now
+    }
+
+    public init(
+        code: String,
+        email: String,
+        role: String,
+        createdAt: Date,
+        expiresAt: Date,
+        acceptedAt: Date?,
+        url: String
+    ) {
+        self.code = code
+        self.email = email
+        self.role = role
+        self.createdAt = createdAt
+        self.expiresAt = expiresAt
+        self.acceptedAt = acceptedAt
+        self.url = url
+    }
+}
+
+public struct InviteListValue: Equatable, Sendable {
+    public var invites: [InviteItemValue]
+    public var testflightURL: String?
+
+    public init(invites: [InviteItemValue], testflightURL: String?) {
+        self.invites = invites
+        self.testflightURL = testflightURL
+    }
+}
+
+public struct CreatedInviteValue: Equatable, Sendable {
+    public var code: String
+    public var email: String
+    public var role: String
+    public var expiresAt: Date
+    public var url: String
+    public var testflightURL: String?
+
+    public init(
+        code: String,
+        email: String,
+        role: String,
+        expiresAt: Date,
+        url: String,
+        testflightURL: String?
+    ) {
+        self.code = code
+        self.email = email
+        self.role = role
+        self.expiresAt = expiresAt
+        self.url = url
+        self.testflightURL = testflightURL
+    }
+}

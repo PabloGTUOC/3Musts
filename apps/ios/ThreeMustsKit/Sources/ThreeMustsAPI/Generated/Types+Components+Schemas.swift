@@ -370,6 +370,10 @@ extension Components {
             public var role: Components.Schemas.InviteResponse.RolePayload
             /// - Remark: Generated from `#/components/schemas/InviteResponse/expires_at`.
             public var expiresAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/InviteResponse/url`.
+            public var url: Swift.String
+            /// - Remark: Generated from `#/components/schemas/InviteResponse/testflight_url`.
+            public var testflightUrl: Swift.String?
             /// Creates a new `InviteResponse`.
             ///
             /// - Parameters:
@@ -377,21 +381,133 @@ extension Components {
             ///   - email:
             ///   - role:
             ///   - expiresAt:
+            ///   - url:
+            ///   - testflightUrl:
             public init(
                 code: Swift.String,
                 email: Swift.String,
                 role: Components.Schemas.InviteResponse.RolePayload,
-                expiresAt: Foundation.Date
+                expiresAt: Foundation.Date,
+                url: Swift.String,
+                testflightUrl: Swift.String? = nil
             ) {
                 self.code = code
                 self.email = email
                 self.role = role
                 self.expiresAt = expiresAt
+                self.url = url
+                self.testflightUrl = testflightUrl
             }
             public enum CodingKeys: String, CodingKey {
                 case code
                 case email
                 case role
+                case expiresAt = "expires_at"
+                case url
+                case testflightUrl = "testflight_url"
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/InviteListItem`.
+        public struct InviteListItem: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/code`.
+            public var code: Swift.String
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/email`.
+            public var email: Swift.String
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/role`.
+            @frozen public enum RolePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case admin = "admin"
+                case member = "member"
+            }
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/role`.
+            public var role: Components.Schemas.InviteListItem.RolePayload
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/created_at`.
+            public var createdAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/expires_at`.
+            public var expiresAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/accepted_at`.
+            public var acceptedAt: Foundation.Date?
+            /// - Remark: Generated from `#/components/schemas/InviteListItem/url`.
+            public var url: Swift.String
+            /// Creates a new `InviteListItem`.
+            ///
+            /// - Parameters:
+            ///   - code:
+            ///   - email:
+            ///   - role:
+            ///   - createdAt:
+            ///   - expiresAt:
+            ///   - acceptedAt:
+            ///   - url:
+            public init(
+                code: Swift.String,
+                email: Swift.String,
+                role: Components.Schemas.InviteListItem.RolePayload,
+                createdAt: Foundation.Date,
+                expiresAt: Foundation.Date,
+                acceptedAt: Foundation.Date? = nil,
+                url: Swift.String
+            ) {
+                self.code = code
+                self.email = email
+                self.role = role
+                self.createdAt = createdAt
+                self.expiresAt = expiresAt
+                self.acceptedAt = acceptedAt
+                self.url = url
+            }
+            public enum CodingKeys: String, CodingKey {
+                case code
+                case email
+                case role
+                case createdAt = "created_at"
+                case expiresAt = "expires_at"
+                case acceptedAt = "accepted_at"
+                case url
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/InviteListResponse`.
+        public struct InviteListResponse: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/InviteListResponse/invites`.
+            public var invites: [Components.Schemas.InviteListItem]
+            /// - Remark: Generated from `#/components/schemas/InviteListResponse/testflight_url`.
+            public var testflightUrl: Swift.String?
+            /// Creates a new `InviteListResponse`.
+            ///
+            /// - Parameters:
+            ///   - invites:
+            ///   - testflightUrl:
+            public init(
+                invites: [Components.Schemas.InviteListItem],
+                testflightUrl: Swift.String? = nil
+            ) {
+                self.invites = invites
+                self.testflightUrl = testflightUrl
+            }
+            public enum CodingKeys: String, CodingKey {
+                case invites
+                case testflightUrl = "testflight_url"
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/InvitePreviewResponse`.
+        public struct InvitePreviewResponse: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/InvitePreviewResponse/email`.
+            public var email: Swift.String
+            /// - Remark: Generated from `#/components/schemas/InvitePreviewResponse/expires_at`.
+            public var expiresAt: Foundation.Date
+            /// Creates a new `InvitePreviewResponse`.
+            ///
+            /// - Parameters:
+            ///   - email:
+            ///   - expiresAt:
+            public init(
+                email: Swift.String,
+                expiresAt: Foundation.Date
+            ) {
+                self.email = email
+                self.expiresAt = expiresAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case email
                 case expiresAt = "expires_at"
             }
         }

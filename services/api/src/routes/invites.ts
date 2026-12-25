@@ -8,6 +8,7 @@ import { issueSessionTokens } from '../services/tokens.js';
 import { createUserWithDefaults, type UserRole } from '../services/users.js';
 import { generateInviteCode, hashPassword } from '../utils/crypto.js';
 import { isValidTimeZone, normalizeEmail } from '../utils/validation.js';
+import { getPublicBaseUrl, getTestflightUrl } from './publicWeb.js';
 
 const INVITE_TTL_DAYS = 7;
 
@@ -17,6 +18,20 @@ interface InviteRow {
   role: UserRole;
 }
 
+interface InviteListRow {
+  code: string;
+  email: string;
+  role: UserRole;
+  created_at: Date;
+  expires_at: Date;
+  accepted_at: Date | null;
+}
+
+interface InviteLookupRow {
+  email: string;
+  expires_at: Date;
+}
+
 export function createInvitesRouter(
   pool: pg.Pool,
   authenticate: RequestHandler,
@@ -24,7 +39,35 @@ export function createInvitesRouter(
 ): Router {
   const router = Router();
   const createInviteRateLimit = createPerMinuteRateLimiter(5);
+  const lookupInviteRateLimit = createPerMinuteRateLimiter(5);
   const acceptInviteRateLimit = createPerMinuteRateLimiter(5);
+
+  router.get('/', authenticate, requireAdmin, async (req: Request, res: Response) => {
+    const result = await pool.query<InviteListRow>(
+      `SELECT code, email, role, created_at, expires_at, accepted_at
+       FROM invites
+       WHERE created_by = $1
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [req.user!.id]
+    );
+
+    const baseUrl = getPublicBaseUrl(req);
+    const testflightUrl = getTestflightUrl();
+
+    res.status(200).json({
+      invites: result.rows.map((row) => ({
+        code: row.code,
+        email: row.email,
+        role: row.role,
+        created_at: new Date(row.created_at).toISOString(),
+        expires_at: new Date(row.expires_at).toISOString(),
+        accepted_at: row.accepted_at ? new Date(row.accepted_at).toISOString() : null,
+        url: `${baseUrl}/invite/${encodeURIComponent(row.code)}`,
+      })),
+      ...(testflightUrl ? { testflight_url: testflightUrl } : {}),
+    });
+  });
 
   router.post(
     '/',
@@ -55,14 +98,55 @@ export function createInvitesRouter(
         [code, normalizedEmail, role, req.user!.id, expiresAt]
       );
 
+      const baseUrl = getPublicBaseUrl(req);
+      const testflightUrl = getTestflightUrl();
+
       res.status(201).json({
         code,
         email: normalizedEmail,
         role,
         expires_at: expiresAt.toISOString(),
+        url: `${baseUrl}/invite/${encodeURIComponent(code)}`,
+        ...(testflightUrl ? { testflight_url: testflightUrl } : {}),
       });
     }
   );
+
+  router.get('/:code', lookupInviteRateLimit, async (req: Request, res: Response) => {
+    const code = String(req.params.code);
+    const result = await pool.query<InviteLookupRow>(
+      `SELECT email, expires_at
+       FROM invites
+       WHERE code = $1 AND accepted_at IS NULL AND expires_at > now()`,
+      [code]
+    );
+
+    const invite = result.rows[0];
+    if (!invite) {
+      throw new HttpError(404, 'not_found', 'Invite not found');
+    }
+
+    res.status(200).json({
+      email: invite.email,
+      expires_at: new Date(invite.expires_at).toISOString(),
+    });
+  });
+
+  router.delete('/:code', authenticate, requireAdmin, async (req: Request, res: Response) => {
+    const code = String(req.params.code);
+    const result = await pool.query(
+      `DELETE FROM invites
+       WHERE code = $1 AND accepted_at IS NULL
+       RETURNING id`,
+      [code]
+    );
+
+    if (result.rowCount === 0) {
+      throw new HttpError(404, 'not_found', 'Invite not found');
+    }
+
+    res.status(204).end();
+  });
 
   router.post('/:code/accept', acceptInviteRateLimit, async (req: Request, res: Response) => {
     const code = String(req.params.code);

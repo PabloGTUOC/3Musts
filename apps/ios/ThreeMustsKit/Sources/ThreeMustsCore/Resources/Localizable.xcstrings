@@ -1,159 +1,101 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "+10 %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 %@"
+  "sourceLanguage": "en",
+  "strings": {
+    "+10 %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 %@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 %@"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 %@"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 %@"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 %@"
           }
         }
       }
     },
-    "+10 Reps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 Wdh."
+    "+10 Reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 Wdh."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 Reps"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 Reps"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 reps"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 reps"
           }
         }
       }
     },
-    "%@ %lld left" : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: noch %2$lld"
+    "%@ %lld left": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@: noch %2$lld"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: noch %2$lld"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@: noch %2$lld"
                 }
               }
             }
           }
         },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@ %2$lld left"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ %2$lld left"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@ %2$lld left"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ %2$lld left"
                 }
               }
             }
           }
         },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: falta %2$lld"
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@: falta %2$lld"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: faltan %2$lld"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld reps logged earlier today on %@" : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld Wdh. heute bereits bei %2$@ eingetragen"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld Wdh. heute bereits bei %2$@ eingetragen"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld rep logged earlier today on %2$@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld reps logged earlier today on %2$@"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld rep registrada antes hoy en %2$@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld reps registradas antes hoy en %2$@"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@: faltan %2$lld"
                 }
               }
             }
@@ -161,1135 +103,1193 @@
         }
       }
     },
-    "4-7-8" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4-7-8"
+    "%lld reps logged earlier today on %@": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld Wdh. heute bereits bei %2$@ eingetragen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld Wdh. heute bereits bei %2$@ eingetragen"
+                }
+              }
+            }
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4-7-8"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld rep logged earlier today on %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld reps logged earlier today on %2$@"
+                }
+              }
+            }
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4-7-8"
-          }
-        }
-      }
-    },
-    "Abs" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bauch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abdominales"
-          }
-        }
-      }
-    },
-    "Add Reps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wdh. hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Reps"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir repeticiones"
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld rep registrada antes hoy en %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld reps registradas antes hoy en %2$@"
+                }
+              }
+            }
           }
         }
       }
     },
-    "Adductors" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adduktoren"
+    "4-7-8": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4-7-8"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adductors"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4-7-8"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aductores"
-          }
-        }
-      }
-    },
-    "Advanced" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fortgeschritten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzado"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4-7-8"
           }
         }
       }
     },
-    "Apple Health is not available on this device." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Health ist auf diesem Gerät nicht verfügbar."
+    "Abs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bauch"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Health is not available on this device."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abs"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Salud no está disponible en este dispositivo."
-          }
-        }
-      }
-    },
-    "Beginner" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anfänger"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beginner"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principiante"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abdominales"
           }
         }
       }
     },
-    "Belly" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bauch"
+    "Add Reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wdh. hinzufügen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belly"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Reps"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abdomen"
-          }
-        }
-      }
-    },
-    "Block" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Block"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Block"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloque"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir repeticiones"
           }
         }
       }
     },
-    "Body scan" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body Scan"
+    "Adductors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adduktoren"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body scan"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adductors"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escaneo corporal"
-          }
-        }
-      }
-    },
-    "Box (4-4-4-4)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Box (4-4-4-4)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Box (4-4-4-4)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caja (4-4-4-4)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aductores"
           }
         }
       }
     },
-    "Breath counting" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atemzählen"
+    "Advanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortgeschritten"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breath counting"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conteo de respiraciones"
-          }
-        }
-      }
-    },
-    "Breath observation" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atembeobachtung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breath observation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Observación de la respiración"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzado"
           }
         }
       }
     },
-    "Breathe in" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einatmen"
+    "Apple Health is not available on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health ist auf diesem Gerät nicht verfügbar."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breathe in"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health is not available on this device."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inhala"
-          }
-        }
-      }
-    },
-    "Breathe out" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausatmen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breathe out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exhala"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Salud no está disponible en este dispositivo."
           }
         }
       }
     },
-    "Caching exercise illustrations…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übungsbilder werden geladen…"
+    "Beginner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfänger"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caching exercise illustrations…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginner"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardando imágenes de ejercicios…"
-          }
-        }
-      }
-    },
-    "Calves" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calves"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemelos"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Principiante"
           }
         }
       }
     },
-    "Chest" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brust"
+    "Belly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bauch"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chest"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belly"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pecho"
-          }
-        }
-      }
-    },
-    "Close" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abschluss"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cierre"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abdomen"
           }
         }
       }
     },
-    "Core" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rumpf"
+    "Block": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Core"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Core"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque"
           }
         }
       }
     },
-    "Count each out-breath lightly from 1 to 10" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zähle jeden Ausatem leicht von 1 bis 10"
+    "Body scan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body Scan"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Count each out-breath lightly from 1 to 10"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body scan"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuenta cada exhalación suavemente del 1 al 10"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneo corporal"
           }
         }
       }
     },
-    "Daily check-in" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tages-Check-in"
+    "Box (4-4-4-4)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Box (4-4-4-4)"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily check-in"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Box (4-4-4-4)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen del día"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caja (4-4-4-4)"
           }
         }
       }
     },
-    "Deep core" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiefer Rumpf"
+    "Breath counting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atemzählen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deep core"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breath counting"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Core profundo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conteo de respiraciones"
           }
         }
       }
     },
-    "Deep lower back" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiefer unterer Rücken"
+    "Breath observation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atembeobachtung"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deep lower back"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breath observation"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lumbar profundo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observación de la respiración"
           }
         }
       }
     },
-    "Downloading 14-day plan…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "14-Tage-Plan wird geladen…"
+    "Breathe in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einatmen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading 14-day plan…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe in"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargando plan de 14 días…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhala"
           }
         }
       }
     },
-    "Downloading exercise catalogue…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übungskatalog wird geladen…"
+    "Breathe out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausatmen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading exercise catalogue…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe out"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargando catálogo de ejercicios…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhala"
           }
         }
       }
     },
-    "Enter your email and password." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gib deine E-Mail und dein Passwort ein."
+    "Caching exercise illustrations…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungsbilder werden geladen…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your email and password."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caching exercise illustrations…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce tu correo y contraseña."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando imágenes de ejercicios…"
           }
         }
       }
     },
-    "Exercise Block" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übungsblock"
+    "Calves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waden"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exercise Block"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calves"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bloque de ejercicio"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemelos"
           }
         }
       }
     },
-    "Face" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesicht"
+    "Chest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brust"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Face"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rostro"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho"
           }
         }
       }
     },
-    "Feet" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füße"
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschluss"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feet"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pies"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierre"
           }
         }
       }
     },
-    "Finish your 3Musts before midnight." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schließ deine 3Musts vor Mitternacht ab."
+    "Core": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rumpf"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish your 3Musts before midnight."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completa tus 3Musts antes de medianoche."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core"
           }
         }
       }
     },
-    "Focus reset" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fokus-Reset"
+    "Count each out-breath lightly from 1 to 10": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zähle jeden Ausatem leicht von 1 bis 10"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focus reset"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count each out-breath lightly from 1 to 10"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reinicio de enfoque"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta cada exhalación suavemente del 1 al 10"
           }
         }
       }
     },
-    "Front shoulders" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vordere Schulter"
+    "Daily check-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tages-Check-in"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Front shoulders"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily check-in"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombro anterior"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen del día"
           }
         }
       }
     },
-    "Glutes" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesäß"
+    "Deep core": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefer Rumpf"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glutes"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep core"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glúteos"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core profundo"
           }
         }
       }
     },
-    "Hamstrings" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beinrückseite"
+    "Deep lower back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefer unterer Rücken"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hamstrings"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep lower back"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Isquiotibiales"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumbar profundo"
           }
         }
       }
     },
-    "Hands and arms" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hände und Arme"
+    "Downloading 14-day plan…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14-Tage-Plan wird geladen…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hands and arms"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading 14-day plan…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manos y brazos"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando plan de 14 días…"
           }
         }
       }
     },
-    "High load" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hohe Last"
+    "Downloading exercise catalogue…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungskatalog wird geladen…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "High load"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading exercise catalogue…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga alta"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando catálogo de ejercicios…"
           }
         }
       }
     },
-    "Hip flexors" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hüftbeuger"
+    "Enter your email and password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib deine E-Mail und dein Passwort ein."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hip flexors"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your email and password."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flexores de cadera"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce tu correo y contraseña."
           }
         }
       }
     },
-    "Hips" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hüften"
+    "Exercise Block": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übungsblock"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hips"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercise Block"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caderas"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque de ejercicio"
           }
         }
       }
     },
-    "Hold" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halten"
+    "Face": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesicht"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rostro"
           }
         }
       }
     },
-    "Inner thighs" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Innenschenkel"
+    "Feet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füße"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inner thighs"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feet"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aductores"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pies"
           }
         }
       }
     },
-    "Intermediate" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mittel"
+    "Finish your 3Musts before midnight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließ deine 3Musts vor Mitternacht ab."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intermediate"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish your 3Musts before midnight."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intermedio"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completa tus 3Musts antes de medianoche."
           }
         }
       }
     },
-    "L+R" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L+R"
+    "Focus reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fokus-Reset"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L+R"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus reset"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I+D"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinicio de enfoque"
           }
         }
       }
     },
-    "Land, name what is on your mind, and return clearly" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ankommen, Gedanken benennen und mit klarem Fokus zurückkehren"
+    "Front shoulders": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vordere Schulter"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Land, name what is on your mind, and return clearly"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front shoulders"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aterriza, nombra lo que ocupa tu mente y vuelve con claridad"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hombro anterior"
           }
         }
       }
     },
-    "Least recently used" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am längsten nicht dran"
+    "Glutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesäß"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Least recently used"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glutes"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menos reciente"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glúteos"
           }
         }
       }
     },
-    "Left side" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linke Seite"
+    "Hamstrings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beinrückseite"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Left side"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamstrings"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lado izquierdo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isquiotibiales"
           }
         }
       }
     },
-    "Legs" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beine"
+    "Hands and arms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hände und Arme"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legs"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hands and arms"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Piernas"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manos y brazos"
           }
         }
       }
     },
-    "Loading settings…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen werden geladen…"
+    "High load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohe Last"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading settings…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High load"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cargando ajustes…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga alta"
           }
         }
       }
     },
-    "Log +10 Reps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+10 Wdh. eintragen"
+    "Hip flexors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüftbeuger"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log +10 Reps"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip flexors"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registrar +10 reps"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexores de cadera"
           }
         }
       }
     },
-    "Log reps to one of today's Move blocks in 3Musts." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trage Wiederholungen für einen der heutigen Bewegungsblöcke in 3Musts ein."
+    "Hips": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hüften"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log reps to one of today's Move blocks in 3Musts."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hips"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registra repeticiones en uno de los bloques de Moverse de hoy en 3Musts."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caderas"
           }
         }
       }
     },
-    "Logged +%lld %@ reps (%lld/%lld)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$lld Wdh. für %2$@ eingetragen (%3$lld/%4$lld)."
+    "Hold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halten"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logged +%1$#@reps@ %2$@ (%3$lld/%4$lld)."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén"
+          }
+        }
+      }
+    },
+    "Inner thighs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innenschenkel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inner thighs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aductores"
+          }
+        }
+      }
+    },
+    "Intermediate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intermediate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intermedio"
+          }
+        }
+      }
+    },
+    "L+R": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L+R"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L+R"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I+D"
+          }
+        }
+      }
+    },
+    "Land, name what is on your mind, and return clearly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankommen, Gedanken benennen und mit klarem Fokus zurückkehren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Land, name what is on your mind, and return clearly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aterriza, nombra lo que ocupa tu mente y vuelve con claridad"
+          }
+        }
+      }
+    },
+    "Least recently used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am längsten nicht dran"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Least recently used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos reciente"
+          }
+        }
+      }
+    },
+    "Left side": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linke Seite"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left side"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lado izquierdo"
+          }
+        }
+      }
+    },
+    "Legs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piernas"
+          }
+        }
+      }
+    },
+    "Loading settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen werden geladen…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading settings…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando ajustes…"
+          }
+        }
+      }
+    },
+    "Log +10 Reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+10 Wdh. eintragen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log +10 Reps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar +10 reps"
+          }
+        }
+      }
+    },
+    "Log reps to one of today's Move blocks in 3Musts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trage Wiederholungen für einen der heutigen Bewegungsblöcke in 3Musts ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log reps to one of today's Move blocks in 3Musts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra repeticiones en uno de los bloques de Moverse de hoy en 3Musts."
+          }
+        }
+      }
+    },
+    "Logged +%lld %@ reps (%lld/%lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$lld Wdh. für %2$@ eingetragen (%3$lld/%4$lld)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged +%1$#@reps@ %2$@ (%3$lld/%4$lld)."
           },
-          "substitutions" : {
-            "reps" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg rep"
+          "substitutions": {
+            "reps": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg rep"
                     }
                   },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg reps"
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reps"
                     }
                   }
                 }
@@ -1297,27 +1297,27 @@
             }
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@reps@ de %2$@ (%3$lld/%4$lld)."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$#@reps@ de %2$@ (%3$lld/%4$lld)."
           },
-          "substitutions" : {
-            "reps" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "Registrada +%arg rep"
+          "substitutions": {
+            "reps": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Registrada +%arg rep"
                     }
                   },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "Registradas +%arg reps"
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Registradas +%arg reps"
                     }
                   }
                 }
@@ -1327,277 +1327,277 @@
         }
       }
     },
-    "Logs +10 reps to the chosen block or the first incomplete block." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trägt +10 Wdh. für den gewählten oder nächsten offenen Block ein."
+    "Logs +10 reps to the chosen block or the first incomplete block.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trägt +10 Wdh. für den gewählten oder nächsten offenen Block ein."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logs +10 reps to the chosen block or the first incomplete block."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs +10 reps to the chosen block or the first incomplete block."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registra +10 reps en el bloque elegido o en el primero pendiente."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra +10 reps en el bloque elegido o en el primero pendiente."
           }
         }
       }
     },
-    "Long exhale (4-8)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Langes Ausatmen (4-8)"
+    "Long exhale (4-8)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langes Ausatmen (4-8)"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long exhale (4-8)"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long exhale (4-8)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exhalación larga (4-8)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhalación larga (4-8)"
           }
         }
       }
     },
-    "Loving-kindness" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liebende Güte"
+    "Loving-kindness": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liebende Güte"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loving-kindness"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loving-kindness"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benevolencia"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benevolencia"
           }
         }
       }
     },
-    "Low load" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leichte Last"
+    "Low load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leichte Last"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low load"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low load"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga baja"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga baja"
           }
         }
       }
     },
-    "Lower back" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterer Rücken"
+    "Lower back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterer Rücken"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lower back"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower back"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lumbar"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumbar"
           }
         }
       }
     },
-    "Lower calves" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Untere Waden"
+    "Lower calves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untere Waden"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lower calves"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower calves"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sóleo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sóleo"
           }
         }
       }
     },
-    "Lower load" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geringere Last"
+    "Lower load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geringere Last"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lower load"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower load"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menor carga"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menor carga"
           }
         }
       }
     },
-    "Meditate" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meditieren"
+    "Meditate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meditieren"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meditate"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meditate"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meditar"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meditar"
           }
         }
       }
     },
-    "Medium load" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mittlere Last"
+    "Medium load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittlere Last"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium load"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium load"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga media"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga media"
           }
         }
       }
     },
-    "Move" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewegen"
+    "Move": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewegen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moverse"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moverse"
           }
         }
       }
     },
-    "Move (%lld reps left)" : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Bewegen (noch %lld Wdh.)"
+    "Move (%lld reps left)": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bewegen (noch %lld Wdh.)"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Bewegen (noch %lld Wdh.)"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bewegen (noch %lld Wdh.)"
                 }
               }
             }
           }
         },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Move (%lld rep left)"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move (%lld rep left)"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Move (%lld reps left)"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move (%lld reps left)"
                 }
               }
             }
           }
         },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Moverse (falta %lld rep)"
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moverse (falta %lld rep)"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Moverse (faltan %lld reps)"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moverse (faltan %lld reps)"
                 }
               }
             }
@@ -1605,886 +1605,952 @@
         }
       }
     },
-    "Move attention steadily from your feet to your face" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wandere ruhig mit der Aufmerksamkeit von den Füßen zum Gesicht"
+    "Move attention steadily from your feet to your face": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wandere ruhig mit der Aufmerksamkeit von den Füßen zum Gesicht"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move attention steadily from your feet to your face"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move attention steadily from your feet to your face"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorre con calma tu atención de los pies al rostro"
-          }
-        }
-      }
-    },
-    "Next" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nächster"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorre con calma tu atención de los pies al rostro"
           }
         }
       }
     },
-    "Next Incomplete" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nächster offener"
+    "Next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next Incomplete"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente pendiente"
-          }
-        }
-      }
-    },
-    "Notice each breath at the nostrils or belly" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spüre jeden Atemzug an der Nase oder am Bauch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notice each breath at the nostrils or belly"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Observa cada respiración en la nariz o el abdomen"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
           }
         }
       }
     },
-    "Obliques" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitlicher Bauch"
+    "Next Incomplete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster offener"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obliques"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Incomplete"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oblicuos"
-          }
-        }
-      }
-    },
-    "Offer warm wishes to yourself and outward to everyone" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schenke dir selbst und anderen wohlwollende Wünsche"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offer warm wishes to yourself and outward to everyone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ofrece buenos deseos hacia ti y hacia los demás"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente pendiente"
           }
         }
       }
     },
-    "Opening breaths %lld/%lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atemübung %1$lld/%2$lld"
+    "Notice each breath at the nostrils or belly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spüre jeden Atemzug an der Nase oder am Bauch"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opening breaths %1$lld/%2$lld"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice each breath at the nostrils or belly"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respiraciones %1$lld/%2$lld"
-          }
-        }
-      }
-    },
-    "Outer hips" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Äußere Hüfte"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outer hips"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cadera externa"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observa cada respiración en la nariz o el abdomen"
           }
         }
       }
     },
-    "Quads" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oberschenkel"
+    "Obliques": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitlicher Bauch"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quads"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obliques"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuádriceps"
-          }
-        }
-      }
-    },
-    "Ready" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblicuos"
           }
         }
       }
     },
-    "Rear shoulders" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hintere Schulter"
+    "Offer warm wishes to yourself and outward to everyone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schenke dir selbst und anderen wohlwollende Wünsche"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rear shoulders"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer warm wishes to yourself and outward to everyone"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombro posterior"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofrece buenos deseos hacia ti y hacia los demás"
           }
         }
       }
     },
-    "Reps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wiederholungen"
+    "Opening breaths %lld/%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atemübung %1$lld/%2$lld"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reps"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening breaths %1$lld/%2$lld"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeticiones"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiraciones %1$lld/%2$lld"
           }
         }
       }
     },
-    "Rest" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhen"
+    "Outer hips": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Äußere Hüfte"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rest"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outer hips"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausa"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadera externa"
           }
         }
       }
     },
-    "Return to normal breathing if you feel dizzy." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kehre zu deinem normalen Atem zurück, falls dir schwindelig wird."
+    "Quads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberschenkel"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Return to normal breathing if you feel dizzy."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quads"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve a respirar con normalidad si sientes mareo."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuádriceps"
           }
         }
       }
     },
-    "Ribs" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rippen"
+    "Ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ribs"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Costillas"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
           }
         }
       }
     },
-    "day locked" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag gesperrt"
+    "Rear shoulders": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintere Schulter"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "day locked"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rear shoulders"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "día cerrado"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hombro posterior"
           }
         }
       }
     },
-    "ribs down, long exhale" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rippen tief, lang ausatmen"
+    "Reps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ribs down, long exhale"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "costillas abajo, exhala largo"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeticiones"
           }
         }
       }
     },
-    "Right side" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechte Seite"
+    "Rest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right side"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lado derecho"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa"
           }
         }
       }
     },
-    "Server error (%lld): %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serverfehler (%1$lld): %2$@"
+    "Return to normal breathing if you feel dizzy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehre zu deinem normalen Atem zurück, falls dir schwindelig wird."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server error (%1$lld): %2$@"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to normal breathing if you feel dizzy."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error del servidor (%1$lld): %2$@"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a respirar con normalidad si sientes mareo."
           }
         }
       }
     },
-    "Serratus" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sägezahnmuskel"
+    "Ribs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rippen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serratus"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ribs"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serrato"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costillas"
           }
         }
       }
     },
-    "Session duration is invalid." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Dauer der Sitzung ist ungültig."
+    "day locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag gesperrt"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session duration is invalid."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day locked"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La duración de la sesión no es válida."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "día cerrado"
           }
         }
       }
     },
-    "Session expired. Please sign in again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitzung abgelaufen. Bitte melde dich neu an."
+    "ribs down, long exhale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rippen tief, lang ausatmen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session expired. Please sign in again."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ribs down, long exhale"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu sesión caducó. Inicia sesión de nuevo."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "costillas abajo, exhala largo"
           }
         }
       }
     },
-    "Settle" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ankommen"
+    "Right side": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechte Seite"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settle"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right side"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calma"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lado derecho"
           }
         }
       }
     },
-    "Shoulders" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schultern"
+    "Server error (%lld): %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverfehler (%1$lld): %2$@"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shoulders"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server error (%1$lld): %2$@"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombros"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error del servidor (%1$lld): %2$@"
           }
         }
       }
     },
-    "Side glutes" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitliches Gesäß"
+    "Serratus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sägezahnmuskel"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Side glutes"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serratus"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glúteo medio"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serrato"
           }
         }
       }
     },
-    "Side shoulders" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitliche Schulter"
+    "Session duration is invalid.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dauer der Sitzung ist ungültig."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Side shoulders"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session duration is invalid."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hombro lateral"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La duración de la sesión no es válida."
           }
         }
       }
     },
-    "Signing in…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmelden…"
+    "Session expired. Please sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung abgelaufen. Bitte melde dich neu an."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing in…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session expired. Please sign in again."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciando sesión…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sesión caducó. Inicia sesión de nuevo."
           }
         }
       }
     },
-    "Spine" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wirbelsäule"
+    "Settle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankommen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spine"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settle"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Columna"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calma"
           }
         }
       }
     },
-    "Standing" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Stehen"
+    "Shoulders": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schultern"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standing"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shoulders"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De pie"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hombros"
           }
         }
       }
     },
-    "Steady (4-4)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhig (4-4)"
+    "Side glutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitliches Gesäß"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steady (4-4)"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side glutes"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estable (4-4)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glúteo medio"
           }
         }
       }
     },
-    "Still left today: %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heute noch offen: %@."
+    "Side shoulders": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitliche Schulter"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Still left today: %@."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side shoulders"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te falta hoy: %@."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hombro lateral"
           }
         }
       }
     },
-    "Stretch" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dehnen"
+    "Signing in…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stretch"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estirar"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando sesión…"
           }
         }
       }
     },
-    "Syncing history…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verlauf wird synchronisiert…"
+    "Spine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wirbelsäule"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Syncing history…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spine"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizando historial…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columna"
           }
         }
       }
     },
-    "Time to move" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeit für Bewegung"
+    "Standing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Stehen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time to move"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hora de moverse"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pie"
           }
         }
       }
     },
-    "Triceps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trizeps"
+    "Steady (4-4)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhig (4-4)"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Triceps"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady (4-4)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tríceps"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estable (4-4)"
           }
         }
       }
     },
-    "Unexpected response format: %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unerwartetes Antwortformat: %@"
+    "Still left today: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute noch offen: %@."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unexpected response format: %@"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still left today: %@."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Formato de respuesta inesperado: %@"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te falta hoy: %@."
           }
         }
       }
     },
-    "Upper" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oberkörper"
+    "Stretch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dehnen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upper"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stretch"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tren sup."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estirar"
           }
         }
       }
     },
-    "Upper back" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oberer Rücken"
+    "Syncing history…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf wird synchronisiert…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upper back"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing history…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espalda alta"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizando historial…"
           }
         }
       }
     },
-    "Why: %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warum: %@"
+    "Time to move": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit für Bewegung"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Why: %@"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to move"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por qué: %@"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora de moverse"
           }
         }
       }
     },
-    "Your session expired. Please sign in again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Sitzung ist abgelaufen. Bitte melde dich neu an."
+    "Triceps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trizeps"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your session expired. Please sign in again."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triceps"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu sesión caducó. Inicia sesión de nuevo."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tríceps"
+          }
+        }
+      }
+    },
+    "Unexpected response format: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwartetes Antwortformat: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected response format: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formato de respuesta inesperado: %@"
+          }
+        }
+      }
+    },
+    "Upper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberkörper"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tren sup."
+          }
+        }
+      }
+    },
+    "Upper back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberer Rücken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espalda alta"
+          }
+        }
+      }
+    },
+    "Why: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warum: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué: %@"
+          }
+        }
+      }
+    },
+    "Your session expired. Please sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your session expired. Please sign in again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sesión caducó. Inicia sesión de nuevo."
+          }
+        }
+      }
+    },
+    "Creating account…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating account…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creando cuenta…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto wird erstellt…"
+          }
+        }
+      }
+    },
+    "Too many attempts. Please wait a minute and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Please wait a minute and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Versuche. Bitte warte eine Minute und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Too many invites created. Wait a minute and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many invites created. Wait a minute and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiadas invitaciones creadas. Espera un minuto e inténtalo de nuevo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Einladungen erstellt. Bitte warte eine Minute und versuche es erneut."
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

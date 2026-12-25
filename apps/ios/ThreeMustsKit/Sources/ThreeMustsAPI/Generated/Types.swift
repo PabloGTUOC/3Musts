@@ -44,11 +44,26 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /v1/auth/sessions/{id}`.
     /// - Remark: Generated from `#/paths//v1/auth/sessions/{id}/delete(revokeSession)`.
     func revokeSession(_ input: Operations.RevokeSession.Input) async throws -> Operations.RevokeSession.Output
+    /// List pending and accepted invites created by the current admin
+    ///
+    /// - Remark: HTTP `GET /v1/invites`.
+    /// - Remark: Generated from `#/paths//v1/invites/get(listInvites)`.
+    func listInvites(_ input: Operations.ListInvites.Input) async throws -> Operations.ListInvites.Output
     /// Admin creates an invite for a family member
     ///
     /// - Remark: HTTP `POST /v1/invites`.
     /// - Remark: Generated from `#/paths//v1/invites/post(createInvite)`.
     func createInvite(_ input: Operations.CreateInvite.Input) async throws -> Operations.CreateInvite.Output
+    /// Public lookup for a valid pending invite
+    ///
+    /// - Remark: HTTP `GET /v1/invites/{code}`.
+    /// - Remark: Generated from `#/paths//v1/invites/{code}/get(getInvite)`.
+    func getInvite(_ input: Operations.GetInvite.Input) async throws -> Operations.GetInvite.Output
+    /// Admin revokes a pending invite
+    ///
+    /// - Remark: HTTP `DELETE /v1/invites/{code}`.
+    /// - Remark: Generated from `#/paths//v1/invites/{code}/delete(revokeInvite)`.
+    func revokeInvite(_ input: Operations.RevokeInvite.Input) async throws -> Operations.RevokeInvite.Output
     /// Accept a family invite and set initial credentials
     ///
     /// - Remark: HTTP `POST /v1/invites/{code}/accept`.
@@ -237,6 +252,13 @@ extension APIProtocol {
             headers: headers
         ))
     }
+    /// List pending and accepted invites created by the current admin
+    ///
+    /// - Remark: HTTP `GET /v1/invites`.
+    /// - Remark: Generated from `#/paths//v1/invites/get(listInvites)`.
+    public func listInvites(headers: Operations.ListInvites.Input.Headers = .init()) async throws -> Operations.ListInvites.Output {
+        try await listInvites(Operations.ListInvites.Input(headers: headers))
+    }
     /// Admin creates an invite for a family member
     ///
     /// - Remark: HTTP `POST /v1/invites`.
@@ -248,6 +270,32 @@ extension APIProtocol {
         try await createInvite(Operations.CreateInvite.Input(
             headers: headers,
             body: body
+        ))
+    }
+    /// Public lookup for a valid pending invite
+    ///
+    /// - Remark: HTTP `GET /v1/invites/{code}`.
+    /// - Remark: Generated from `#/paths//v1/invites/{code}/get(getInvite)`.
+    public func getInvite(
+        path: Operations.GetInvite.Input.Path,
+        headers: Operations.GetInvite.Input.Headers = .init()
+    ) async throws -> Operations.GetInvite.Output {
+        try await getInvite(Operations.GetInvite.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Admin revokes a pending invite
+    ///
+    /// - Remark: HTTP `DELETE /v1/invites/{code}`.
+    /// - Remark: Generated from `#/paths//v1/invites/{code}/delete(revokeInvite)`.
+    public func revokeInvite(
+        path: Operations.RevokeInvite.Input.Path,
+        headers: Operations.RevokeInvite.Input.Headers = .init()
+    ) async throws -> Operations.RevokeInvite.Output {
+        try await revokeInvite(Operations.RevokeInvite.Input(
+            path: path,
+            headers: headers
         ))
     }
     /// Accept a family invite and set initial credentials

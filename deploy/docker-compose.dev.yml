@@ -13,6 +13,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:devpassword@3musts-db:5432/threemusts}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${API_DEV_PORT:-8088}}
+      TESTFLIGHT_URL: ${TESTFLIGHT_URL:-}
       MEDIA_DIR: ${MEDIA_DIR:-/data/media}
       TZ: ${TZ:-Europe/Berlin}
       PORT: ${PORT:-3000}

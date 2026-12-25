@@ -55,6 +55,13 @@ targets:
       path: ThreeMusts/Info.plist
       properties:
         CFBundleDisplayName: 3Musts
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: es.opinasdeque.threemusts
+            CFBundleURLSchemes:
+              - threemusts
         API_BASE_URL: $(API_BASE_URL)
         NSHealthShareUsageDescription: "3Musts reads optional workout context to keep your activity records accurate."
         NSHealthUpdateUsageDescription: "3Musts writes meditation sessions as mindful minutes and stretch sessions as flexibility workouts."
@@ -63,6 +70,8 @@ targets:
     entitlements:
       path: ThreeMusts/ThreeMusts.entitlements
       properties:
+        com.apple.developer.associated-domains:
+          - applinks:3musts.opinasdeque.es
         com.apple.developer.healthkit: true
         com.apple.security.application-groups:
           - group.es.opinasdeque.threemusts
@@ -93,6 +102,9 @@ targets:
       path: ThreeMustsWidgets/Info.plist
       properties:
         CFBundleDisplayName: 3Musts Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         API_BASE_URL: $(API_BASE_URL)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -127,6 +139,9 @@ targets:
       path: ThreeMustsWatch/Info.plist
       properties:
         CFBundleDisplayName: 3Musts
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         WKApplication: true
         WKCompanionAppBundleIdentifier: es.opinasdeque.threemusts
         WKBackgroundModes:
@@ -162,6 +177,9 @@ targets:
       path: ThreeMustsWatchWidgets/Info.plist
       properties:
         CFBundleDisplayName: 3Musts Watch Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

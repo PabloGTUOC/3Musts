@@ -30,6 +30,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      TESTFLIGHT_URL: ${TESTFLIGHT_URL:-}
       MEDIA_DIR: ${MEDIA_DIR:-/data/media}
       TZ: ${TZ:-UTC}
       PORT: ${PORT:-3000}

@@ -19,6 +19,12 @@ public final class AppStore {
     public private(set) var authPhase: AuthPhase = .signedOut
     public private(set) var currentSession: StoredSession?
     public private(set) var signInError: String?
+    public var isAdmin: Bool { currentSession?.resolvedRole == "admin" }
+
+    // Invite & Deep-link state
+    public var pendingInviteInput: String?
+    public var showJoinSheet: Bool = false
+    public var alreadySignedInAlertEmail: String?
 
     public private(set) var todayDate: String = DateCutoff.localDateString(for: Date(), timeZone: .current)
     public private(set) var firstTrackedDate: String = DateCutoff.localDateString(for: Date(), timeZone: .current)
@@ -167,11 +173,15 @@ public final class AppStore {
 
         authPhase = .bootstrapping(progress: 0.05, status: L10n.string("Signing in…", language: uiLang))
         do {
+            let previousUserId = currentSession?.userId
             let session = try await api.login(
                 email: trimmedEmail,
                 password: password,
                 deviceName: "iPhone"
             )
+            if previousUserId != nil && previousUserId != session.userId {
+                clearUserLocalData()
+            }
             currentSession = session
             let today = DateCutoff.localDateString(for: Date(), timeZone: .current)
             todayDate = today
@@ -205,6 +215,86 @@ public final class AppStore {
                 signInError = error.localizedDescription
             }
         }
+    }
+
+    // MARK: - Invites & Deep Links
+
+    public func handleIncomingURL(_ url: URL) {
+        guard let code = InviteCodeParser.extractCode(from: url) else {
+            return
+        }
+        if let session = currentSession, case .ready = authPhase {
+            alreadySignedInAlertEmail = session.email
+            return
+        }
+        if case .bootstrapping = authPhase, let session = currentSession {
+            alreadySignedInAlertEmail = session.email
+            return
+        }
+        pendingInviteInput = code
+        showJoinSheet = true
+    }
+
+    public func lookupInvite(code: String) async throws -> InvitePreviewValue {
+        try await api.lookupInvite(code: code)
+    }
+
+    public func acceptInviteAndBootstrap(
+        code: String,
+        name: String,
+        password: String,
+        timezone: String
+    ) async throws {
+        let uiLang = languageChosenByUser ? language : L10n.preferredDeviceLanguage()
+        let session = try await api.acceptInvite(
+            code: code,
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            password: password,
+            timezone: timezone,
+            deviceName: "iPhone"
+        )
+        clearUserLocalData()
+        currentSession = session
+        showJoinSheet = false
+        pendingInviteInput = nil
+        signInError = nil
+        authPhase = .bootstrapping(progress: 0.10, status: L10n.string("Creating account…", language: uiLang))
+
+        let today = DateCutoff.localDateString(for: Date(), timeZone: .current)
+        todayDate = today
+        do {
+            try await syncEngine.bootstrap(today: today) { [weak self] progress, status in
+                Task { @MainActor in
+                    self?.authPhase = .bootstrapping(progress: progress, status: status)
+                }
+            }
+            await applyFirstSignInLanguageIfNeeded()
+            reloadLocalState()
+            await refreshOnlineSummary()
+            onStateDidChange?()
+            reloadWidgets()
+            authPhase = .ready
+            if !UserDefaults.standard.bool(forKey: Self.didPromptNotificationsKey) {
+                shouldPromptNotificationPermission = true
+            }
+        } catch {
+            reloadLocalState()
+            onStateDidChange?()
+            reloadWidgets()
+            authPhase = .ready
+        }
+    }
+
+    public func listInvites() async throws -> InviteListValue {
+        try await api.listInvites()
+    }
+
+    public func createInvite(email: String) async throws -> CreatedInviteValue {
+        try await api.createInvite(email: email.trimmingCharacters(in: .whitespacesAndNewlines), role: "member")
+    }
+
+    public func revokeInvite(code: String) async throws {
+        try await api.revokeInvite(code: code)
     }
 
     private func applyFirstSignInLanguageIfNeeded() async {
@@ -257,14 +347,15 @@ public final class AppStore {
 
     public func signOut() {
         debouncedSyncTask?.cancel()
-        let hadSession = currentSession != nil
-        if hadSession {
+        let tokenToRevoke = currentSession?.accessToken
+        sessionStore.clear()
+        if let tokenToRevoke {
             Task { [api] in
-                try? await api.logout()
+                try? await api.logout(bearerToken: tokenToRevoke)
             }
         }
-        sessionStore.clear()
         currentSession = nil
+        clearUserLocalData()
         authPhase = .signedOut
         signInError = nil
         onStateDidChange?()
@@ -275,10 +366,44 @@ public final class AppStore {
         debouncedSyncTask?.cancel()
         sessionStore.clear()
         currentSession = nil
+        clearUserLocalData()
         authPhase = .signedOut
         signInError = L10n.string("Your session expired. Please sign in again.", language: language)
         onStateDidChange?()
         reloadWidgets()
+    }
+
+    private func clearUserLocalData() {
+        let context = modelContainer.mainContext
+        try? context.delete(model: RepEntryRecord.self)
+        try? context.delete(model: StretchSessionRecord.self)
+        try? context.delete(model: MeditationSessionRecord.self)
+        try? context.delete(model: CachedPlanRecord.self)
+        try? context.delete(model: SyncCursorRecord.self)
+        try? context.delete(model: RejectedEventBannerRecord.self)
+        try? context.delete(model: PendingSwapRecord.self)
+        try? context.delete(model: CachedDaySummaryRecord.self)
+        try? context.delete(model: UserSettingsRecord.self)
+        try? context.delete(model: CachedStreaksRecord.self)
+        try? context.save()
+
+        let today = DateCutoff.localDateString(for: Date(), timeZone: .current)
+        todayDate = today
+        firstTrackedDate = today
+        todayPlan = nil
+        allStreaks = AllStreaks()
+        rejectedBanners = []
+        pendingSyncCount = 0
+        evaluation = DayRules.evaluateDay(
+            localDate: today,
+            targets: DayTargets(),
+            repEntries: [],
+            stretchSessions: [],
+            meditationSessions: []
+        )
+        let preferredLang = languageChosenByUser ? language : L10n.preferredDeviceLanguage()
+        settings = UserSettingsValue(language: preferredLang)
+        AppGroupConfig.appLanguage = preferredLang
     }
 
     // MARK: - Lifecycle & Sync

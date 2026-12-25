@@ -123,6 +123,11 @@ private actor MockSyncTransport: ThreeMustsTransport {
     func revokeSession(id: String) async throws {}
     func logout() async throws {}
     func downloadMedia(relativePath: String) async throws -> Data { Data() }
+    func lookupInvite(code: String) async throws -> InvitePreviewValue { fatalError("unused") }
+    func acceptInvite(code: String, name: String, password: String, timezone: String, deviceName: String) async throws -> StoredSession { fatalError("unused") }
+    func listInvites() async throws -> InviteListValue { InviteListValue(invites: [], testflightURL: nil) }
+    func createInvite(email: String, role: String) async throws -> CreatedInviteValue { fatalError("unused") }
+    func revokeInvite(code: String) async throws {}
 }
 
 @Test("SyncEngine outbox idempotency sends each event id once")
@@ -418,6 +423,11 @@ private actor MockDroppingResponseServer: ThreeMustsTransport {
     func revokeSession(id: String) async throws {}
     func logout() async throws {}
     func downloadMedia(relativePath: String) async throws -> Data { Data() }
+    func lookupInvite(code: String) async throws -> InvitePreviewValue { fatalError("unused") }
+    func acceptInvite(code: String, name: String, password: String, timezone: String, deviceName: String) async throws -> StoredSession { fatalError("unused") }
+    func listInvites() async throws -> InviteListValue { InviteListValue(invites: [], testflightURL: nil) }
+    func createInvite(email: String, role: String) async throws -> CreatedInviteValue { fatalError("unused") }
+    func revokeInvite(code: String) async throws {}
 }
 
 @Test("Offline sync retry after lost response dedupes 6 events cleanly and advances cursor")
@@ -689,4 +699,44 @@ func healthExportExactlyOnceGuard() async throws {
     let savedMed = try context.fetch(FetchDescriptor<MeditationSessionRecord>(predicate: #Predicate { $0.id == medId })).first
     #expect(savedStretch?.healthWritten == true)
     #expect(savedMed?.healthWritten == true)
+}
+
+@Test("InviteCodeParser extracts codes from universal links, custom scheme URLs, and raw codes")
+func inviteCodeParserExtractsCodes() {
+    #expect(InviteCodeParser.extractCode(from: "ABCDEFGH234567ABCDEFGH2345") == "ABCDEFGH234567ABCDEFGH2345")
+    #expect(InviteCodeParser.extractCode(from: "  https://3musts.opinasdeque.es/invite/ABCDEFGH234567ABCDEFGH2345  ") == "ABCDEFGH234567ABCDEFGH2345")
+    #expect(InviteCodeParser.extractCode(from: "http://localhost:8088/invite/MYCODE123/?foo=bar") == "MYCODE123")
+    #expect(InviteCodeParser.extractCode(from: "threemusts://invite/MYCODE123") == "MYCODE123")
+    #expect(InviteCodeParser.extractCode(from: "3musts.opinasdeque.es/invite/MYCODE123") == "MYCODE123")
+    #expect(InviteCodeParser.extractCode(from: URL(string: "threemusts://invite/CODE999")!) == "CODE999")
+    #expect(InviteCodeParser.extractCode(from: URL(string: "https://3musts.opinasdeque.es/invite/CODE888")!) == "CODE888")
+    #expect(InviteCodeParser.extractCode(from: URL(string: "https://3musts.opinasdeque.es/privacy")!) == nil)
+    #expect(InviteCodeParser.extractCode(from: "   ") == nil)
+    #expect(InviteCodeParser.extractCode(from: "two words") == nil)
+}
+
+@Test("StoredSession resolvedRole uses persisted role or falls back to JWT claim")
+func storedSessionResolvedRole() {
+    let explicitAdmin = StoredSession(
+        accessToken: "invalid",
+        refreshToken: "r",
+        userId: "u",
+        name: "Admin",
+        email: "a@example.com",
+        timezone: "UTC",
+        role: "admin"
+    )
+    #expect(explicitAdmin.resolvedRole == "admin")
+
+    // JWT payload {"sub":"u","sid":"s","role":"admin"} -> eyJzdWIiOiJ1Iiwic2lkIjoicyIsInJvbGUiOiJhZG1pbiJ9
+    let jwtAdmin = StoredSession(
+        accessToken: "header.eyJzdWIiOiJ1Iiwic2lkIjoicyIsInJvbGUiOiJhZG1pbiJ9.sig",
+        refreshToken: "r",
+        userId: "u",
+        name: "Admin",
+        email: "a@example.com",
+        timezone: "UTC",
+        role: nil
+    )
+    #expect(jwtAdmin.resolvedRole == "admin")
 }

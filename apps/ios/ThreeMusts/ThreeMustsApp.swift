@@ -61,6 +61,9 @@ struct ThreeMustsApp: App {
             ContentView()
                 .environment(store)
                 .environment(\.locale, L10n.locale(for: store.language))
+                .onOpenURL { url in
+                    store.handleIncomingURL(url)
+                }
         }
         .modelContainer(store.modelContainer)
     }

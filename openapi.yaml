@@ -183,6 +183,23 @@ paths:
           $ref: "#/components/responses/NotImplemented"
 
   /v1/invites:
+    get:
+      tags: [Invites]
+      operationId: listInvites
+      summary: List pending and accepted invites created by the current admin
+      responses:
+        "200":
+          description: Admin's invites, newest first (limit 50)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteListResponse"
+        "403":
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       tags: [Invites]
       operationId: createInvite
@@ -214,6 +231,59 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplemented"
+
+  /v1/invites/{code}:
+    get:
+      tags: [Invites]
+      operationId: getInvite
+      summary: Public lookup for a valid pending invite
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Invite code
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Valid pending invite metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreviewResponse"
+        "404":
+          description: Invite not found, expired, or already used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Invites]
+      operationId: revokeInvite
+      summary: Admin revokes a pending invite
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Invite code
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Invite revoked
+        "403":
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invite not found or already accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /v1/invites/{code}/accept:
     post:
@@ -931,7 +1001,7 @@ components:
 
     InviteResponse:
       type: object
-      required: [code, email, role, expires_at]
+      required: [code, email, role, expires_at, url]
       properties:
         code:
           type: string
@@ -941,6 +1011,58 @@ components:
         role:
           type: string
           enum: [admin, member]
+        expires_at:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+        testflight_url:
+          type: [string, "null"]
+
+    InviteListItem:
+      type: object
+      required: [code, email, role, created_at, expires_at, accepted_at, url]
+      properties:
+        code:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        accepted_at:
+          type: [string, "null"]
+          format: date-time
+        url:
+          type: string
+          format: uri
+
+    InviteListResponse:
+      type: object
+      required: [invites]
+      properties:
+        invites:
+          type: array
+          items:
+            $ref: "#/components/schemas/InviteListItem"
+        testflight_url:
+          type: [string, "null"]
+
+    InvitePreviewResponse:
+      type: object
+      required: [email, expires_at]
+      properties:
+        email:
+          type: string
+          format: email
         expires_at:
           type: string
           format: date-time

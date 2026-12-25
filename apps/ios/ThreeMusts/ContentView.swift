@@ -6,6 +6,15 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let alreadySignedInPresented = Binding<Bool>(
+            get: { store.alreadySignedInAlertEmail != nil },
+            set: { presented in
+                if !presented {
+                    store.alreadySignedInAlertEmail = nil
+                }
+            }
+        )
+
         Group {
             switch store.authPhase {
             case .signedOut, .bootstrapping:
@@ -20,6 +29,15 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 store.onAppearOrForeground()
+            }
+        }
+        .alert("Already signed in", isPresented: alreadySignedInPresented) {
+            Button("OK", role: .cancel) {
+                store.alreadySignedInAlertEmail = nil
+            }
+        } message: {
+            if let email = store.alreadySignedInAlertEmail {
+                Text("You're already signed in as \(email).")
             }
         }
     }

@@ -8,6 +8,7 @@ public struct StoredSession: Codable, Equatable, Sendable {
     public var name: String
     public var email: String
     public var timezone: String
+    public var role: String?
 
     public init(
         accessToken: String,
@@ -15,7 +16,8 @@ public struct StoredSession: Codable, Equatable, Sendable {
         userId: String,
         name: String,
         email: String,
-        timezone: String
+        timezone: String,
+        role: String? = nil
     ) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
@@ -23,6 +25,33 @@ public struct StoredSession: Codable, Equatable, Sendable {
         self.name = name
         self.email = email
         self.timezone = timezone
+        self.role = role
+    }
+
+    /// Returns `role` when persisted, or falls back to the `role` claim inside the access JWT.
+    public var resolvedRole: String {
+        if let role, !role.isEmpty {
+            return role
+        }
+        return Self.roleFromJWT(accessToken) ?? "member"
+    }
+
+    public static func roleFromJWT(_ token: String) -> String? {
+        let parts = token.split(separator: ".")
+        guard parts.count >= 2 else { return nil }
+        var base64 = String(parts[1])
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let remainder = base64.count % 4
+        if remainder > 0 {
+            base64 += String(repeating: "=", count: 4 - remainder)
+        }
+        guard let data = Data(base64Encoded: base64),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let role = json["role"] as? String else {
+            return nil
+        }
+        return role
     }
 }
 

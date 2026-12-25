@@ -37,6 +37,9 @@ public struct FlexibleISO8601DateTranscoder: DateTranscoder, Sendable {
 public enum APIError: Error, LocalizedError, Sendable {
     case invalidCredentials(String)
     case unauthorized
+    case notFound(String)
+    case conflict(String)
+    case rateLimited(String)
     case network(String)
     case server(Int, String)
     case decoding(String)
@@ -45,6 +48,9 @@ public enum APIError: Error, LocalizedError, Sendable {
         switch self {
         case .invalidCredentials(let msg): return msg
         case .unauthorized: return L10n.string("Session expired. Please sign in again.")
+        case .notFound(let msg): return msg
+        case .conflict(let msg): return msg
+        case .rateLimited(let msg): return msg
         case .network(let msg): return msg
         case .server(let code, let msg): return L10n.format("Server error (%lld): %@", code, msg)
         case .decoding(let msg): return L10n.format("Unexpected response format: %@", msg)
@@ -70,6 +76,11 @@ public protocol ThreeMustsTransport: Sendable {
     func revokeSession(id: String) async throws
     func logout() async throws
     func downloadMedia(relativePath: String) async throws -> Data
+    func lookupInvite(code: String) async throws -> InvitePreviewValue
+    func acceptInvite(code: String, name: String, password: String, timezone: String, deviceName: String) async throws -> StoredSession
+    func listInvites() async throws -> InviteListValue
+    func createInvite(email: String, role: String) async throws -> CreatedInviteValue
+    func revokeInvite(code: String) async throws
 }
 
 // MARK: - Bearer Auth Middleware
@@ -152,7 +163,8 @@ public actor APIService: ThreeMustsTransport {
                 userId: auth.user.id,
                 name: auth.user.name,
                 email: auth.user.email,
-                timezone: auth.user.timezone
+                timezone: auth.user.timezone,
+                role: auth.user.role.rawValue
             )
             try sessionStore.save(stored)
             return stored
@@ -162,6 +174,9 @@ public actor APIService: ThreeMustsTransport {
         case .notImplemented:
             throw APIError.server(501, "Not implemented")
         case .undocumented(let status, _):
+            if status == 429 {
+                throw APIError.rateLimited(L10n.string("Too many attempts. Please wait a minute and try again."))
+            }
             throw APIError.server(status, "Login failed")
         }
     }
@@ -178,7 +193,8 @@ public actor APIService: ThreeMustsTransport {
                     userId: auth.user.id,
                     name: auth.user.name,
                     email: auth.user.email,
-                    timezone: auth.user.timezone
+                    timezone: auth.user.timezone,
+                    role: auth.user.role.rawValue
                 )
                 return (.success(stored), false)
             case .notImplemented:
@@ -395,6 +411,171 @@ public actor APIService: ThreeMustsTransport {
         }
     }
 
+    public func logout(bearerToken: String) async throws {
+        let transport = URLSessionTransport(configuration: .init(session: urlSession))
+        let config = Configuration(dateTranscoder: FlexibleISO8601DateTranscoder())
+        let client = Client(
+            serverURL: baseURL,
+            configuration: config,
+            transport: transport,
+            middlewares: [BearerAuthMiddleware { bearerToken }]
+        )
+        _ = try? await client.logout(body: .json(.init()))
+    }
+
+    // MARK: - Invites
+
+    public func lookupInvite(code: String) async throws -> InvitePreviewValue {
+        let client = makeClient(authenticated: false)
+        let output: Operations.GetInvite.Output
+        do {
+            output = try await client.getInvite(path: .init(code: code))
+        } catch {
+            throw APIError.network(error.localizedDescription)
+        }
+
+        switch output {
+        case .ok(let ok):
+            let body = try ok.body.json
+            return InvitePreviewValue(email: body.email, expiresAt: body.expiresAt)
+        case .notFound(let nf):
+            let msg = (try? nf.body.json.message) ?? "Invite not found"
+            throw APIError.notFound(msg)
+        case .undocumented(let status, _):
+            if status == 429 {
+                throw APIError.rateLimited(L10n.string("Too many attempts. Please wait a minute and try again."))
+            }
+            throw APIError.server(status, "Invite lookup failed")
+        }
+    }
+
+    public func acceptInvite(
+        code: String,
+        name: String,
+        password: String,
+        timezone: String,
+        deviceName: String
+    ) async throws -> StoredSession {
+        let client = makeClient(authenticated: false)
+        let output: Operations.AcceptInvite.Output
+        do {
+            output = try await client.acceptInvite(
+                path: .init(code: code),
+                body: .json(.init(
+                    name: name,
+                    password: password,
+                    timezone: timezone,
+                    deviceName: deviceName
+                ))
+            )
+        } catch {
+            throw APIError.network(error.localizedDescription)
+        }
+
+        switch output {
+        case .created(let created):
+            let auth = try created.body.json
+            let stored = StoredSession(
+                accessToken: auth.accessToken,
+                refreshToken: auth.refreshToken,
+                userId: auth.user.id,
+                name: auth.user.name,
+                email: auth.user.email,
+                timezone: auth.user.timezone,
+                role: auth.user.role.rawValue
+            )
+            try sessionStore.save(stored)
+            return stored
+        case .notFound(let nf):
+            let msg = (try? nf.body.json.message) ?? "Invite not found"
+            throw APIError.notFound(msg)
+        case .notImplemented:
+            throw APIError.server(501, "Not implemented")
+        case .undocumented(let status, _):
+            if status == 429 {
+                throw APIError.rateLimited(L10n.string("Too many attempts. Please wait a minute and try again."))
+            }
+            throw APIError.server(status, "Accept invite failed")
+        }
+    }
+
+    public func listInvites() async throws -> InviteListValue {
+        try await withAuthRetry { client in
+            let output = try await client.listInvites()
+            switch output {
+            case .ok(let ok):
+                let body = try ok.body.json
+                let items = body.invites.map { item in
+                    InviteItemValue(
+                        code: item.code,
+                        email: item.email,
+                        role: item.role.rawValue,
+                        createdAt: item.createdAt,
+                        expiresAt: item.expiresAt,
+                        acceptedAt: item.acceptedAt,
+                        url: item.url
+                    )
+                }
+                return (.success(InviteListValue(invites: items, testflightURL: body.testflightUrl)), false)
+            case .forbidden(let err):
+                let msg = (try? err.body.json.message) ?? "Admin role required"
+                return (.failure(APIError.server(403, msg)), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "List invites failed")), code == 401)
+            }
+        }
+    }
+
+    public func createInvite(email: String, role: String = "member") async throws -> CreatedInviteValue {
+        let schemaRole = Components.Schemas.CreateInviteRequest.RolePayload(rawValue: role) ?? .member
+        return try await withAuthRetry { client in
+            let output = try await client.createInvite(body: .json(.init(email: email, role: schemaRole)))
+            switch output {
+            case .created(let created):
+                let inv = try created.body.json
+                return (.success(CreatedInviteValue(
+                    code: inv.code,
+                    email: inv.email,
+                    role: inv.role.rawValue,
+                    expiresAt: inv.expiresAt,
+                    url: inv.url,
+                    testflightURL: inv.testflightUrl
+                )), false)
+            case .forbidden(let err):
+                let msg = (try? err.body.json.message) ?? "Admin role required"
+                return (.failure(APIError.server(403, msg)), false)
+            case .conflict(let err):
+                let msg = (try? err.body.json.message) ?? "User with this email already exists"
+                return (.failure(APIError.conflict(msg)), false)
+            case .notImplemented:
+                return (.failure(APIError.server(501, "Not implemented")), false)
+            case .undocumented(let code, _):
+                if code == 429 {
+                    return (.failure(APIError.rateLimited(L10n.string("Too many invites created. Wait a minute and try again."))), false)
+                }
+                return (.failure(APIError.server(code, "Create invite failed")), code == 401)
+            }
+        }
+    }
+
+    public func revokeInvite(code: String) async throws {
+        try await withAuthRetry { client in
+            let output = try await client.revokeInvite(path: .init(code: code))
+            switch output {
+            case .noContent:
+                return (.success(()), false)
+            case .forbidden(let err):
+                let msg = (try? err.body.json.message) ?? "Admin role required"
+                return (.failure(APIError.server(403, msg)), false)
+            case .notFound(let nf):
+                let msg = (try? nf.body.json.message) ?? "Invite not found"
+                return (.failure(APIError.notFound(msg)), false)
+            case .undocumented(let code, _):
+                return (.failure(APIError.server(code, "Revoke invite failed")), code == 401)
+            }
+        }
+    }
+
     public func downloadMedia(relativePath: String) async throws -> Data {
         try await performMediaDownload(relativePath: relativePath, allowRefresh: true)
     }
@@ -480,7 +661,8 @@ public actor APIService: ThreeMustsTransport {
                     userId: auth.user.id,
                     name: auth.user.name,
                     email: auth.user.email,
-                    timezone: auth.user.timezone
+                    timezone: auth.user.timezone,
+                    role: auth.user.role.rawValue
                 )
                 try sessionStore.save(updated)
                 return updated.accessToken

@@ -1,5 +1,6 @@
 import SwiftUI
 import ThreeMustsKit
+import UIKit
 
 struct ProfileView: View {
     @Environment(AppStore.self) private var store
@@ -12,6 +13,17 @@ struct ProfileView: View {
     @State private var versionTapCount = 0
     @State private var showDebugServerCard = false
     @State private var healthErrorHint: LocalizedStringKey?
+
+    @State private var invites: [InviteItemValue] = []
+    @State private var testflightURL: String?
+    @State private var invitesLoading = false
+    @State private var invitesError: LocalizedStringKey?
+    @State private var friendEmail: String = ""
+    @State private var isCreatingInvite = false
+    @State private var createInviteError: LocalizedStringKey?
+    @State private var latestCreatedInvite: CreatedInviteValue?
+    @State private var copiedInviteCode: String?
+    @FocusState private var isFriendEmailFocused: Bool
 
     private var weekdayItems: [(iso: Int, short: String, full: String)] {
         let formatter = DateFormatter()
@@ -46,6 +58,10 @@ struct ProfileView: View {
 
                     nudgesAndPracticeCard
 
+                    if store.isAdmin {
+                        friendsCard
+                    }
+
                     sessionsCard
 
                     aboutSectionCard
@@ -63,10 +79,16 @@ struct ProfileView: View {
             .refreshable {
                 await store.syncNow()
                 await loadSessions()
+                if store.isAdmin {
+                    await loadInvites()
+                }
             }
         }
         .task {
             await loadSessions()
+            if store.isAdmin {
+                await loadInvites()
+            }
         }
     }
 
@@ -335,6 +357,286 @@ struct ProfileView: View {
         .threeMustsCard()
     }
 
+    // MARK: - Friends Card (Admins Only)
+
+    private var friendsCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            HStack {
+                Text("Friends")
+                    .font(Theme.Typography.cardTitle)
+                    .foregroundStyle(Theme.Colors.primaryText)
+                Spacer()
+                if invitesLoading {
+                    ProgressView()
+                } else {
+                    Button {
+                        Task { await loadInvites() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.Colors.secondaryText)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Refresh invites"))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                Text("Invite a friend")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+
+                HStack(spacing: Theme.Spacing.sm) {
+                    TextField("friend@example.com", text: $friendEmail)
+                        .accessibilityIdentifier("friend_email_field")
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.emailAddress)
+                        .autocorrectionDisabled()
+                        .focused($isFriendEmailFocused)
+                        .submitLabel(.send)
+                        .onSubmit {
+                            Task { await submitCreateInvite() }
+                        }
+                        .padding(.horizontal, Theme.Spacing.md)
+                        .frame(minHeight: 46)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                                .fill(Theme.Colors.surfaceSubtle)
+                        )
+                        .foregroundStyle(Theme.Colors.primaryText)
+
+                    Button {
+                        Task { await submitCreateInvite() }
+                    } label: {
+                        Group {
+                            if isCreatingInvite {
+                                ProgressView()
+                                    .tint(.white)
+                            } else {
+                                Text("Invite")
+                            }
+                        }
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, Theme.Spacing.lg)
+                        .frame(minHeight: 46)
+                        .background(Capsule().fill(Theme.Colors.move))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isCreatingInvite)
+                    .accessibilityIdentifier("create_invite_button")
+                }
+
+                if let createInviteError {
+                    HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                        Text(createInviteError)
+                            .font(Theme.Typography.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(Theme.Colors.stretch)
+                }
+            }
+
+            if let created = latestCreatedInvite {
+                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                    Text("Invite ready for \(created.email)")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.primaryText)
+
+                    HStack(spacing: Theme.Spacing.sm) {
+                        ShareLink(
+                            item: inviteShareMessage(
+                                url: created.url,
+                                testflightURL: created.testflightURL ?? testflightURL
+                            )
+                        ) {
+                            Label("Share invite", systemImage: "square.and.arrow.up")
+                                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 44)
+                                .background(Capsule().fill(Theme.Colors.meditate))
+                        }
+                        .accessibilityIdentifier("share_latest_invite_button")
+
+                        Button {
+                            copyInviteLink(created.url, code: created.code)
+                        } label: {
+                            Text(copiedInviteCode == created.code ? "Copied" : "Copy link")
+                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                .foregroundStyle(Theme.Colors.primaryText)
+                                .padding(.horizontal, Theme.Spacing.md)
+                                .frame(minHeight: 44)
+                                .background(Capsule().fill(Theme.Colors.surface))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("copy_latest_invite_button")
+                    }
+                }
+                .padding(Theme.Spacing.md)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                        .fill(Theme.Colors.surfaceSubtle)
+                )
+            }
+
+            Divider()
+
+            if let invitesError {
+                Text(invitesError)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+            } else if invites.isEmpty && !invitesLoading {
+                Text("No invites sent yet.")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+            } else {
+                VStack(spacing: Theme.Spacing.sm) {
+                    ForEach(invites) { invite in
+                        inviteRow(invite)
+                    }
+                }
+            }
+        }
+        .threeMustsCard()
+    }
+
+    @ViewBuilder
+    private func inviteRow(_ invite: InviteItemValue) -> some View {
+        let pending = invite.isPending()
+        HStack(spacing: Theme.Spacing.sm) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(invite.email)
+                    .font(Theme.Typography.roundedBody)
+                    .foregroundStyle(Theme.Colors.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                HStack(spacing: 6) {
+                    inviteStatusChip(invite)
+                    if copiedInviteCode == invite.code {
+                        Text("Copied")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Theme.Colors.move)
+                    }
+                }
+            }
+
+            Spacer(minLength: Theme.Spacing.xs)
+
+            if pending {
+                ShareLink(
+                    item: inviteShareMessage(
+                        url: invite.url,
+                        testflightURL: testflightURL
+                    )
+                ) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.meditate)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Share invite"))
+                .accessibilityIdentifier("share_invite_\(invite.code)")
+
+                Menu {
+                    Button {
+                        copyInviteLink(invite.url, code: invite.code)
+                    } label: {
+                        Label("Copy link", systemImage: "doc.on.doc")
+                    }
+
+                    Button(role: .destructive) {
+                        Task { await revokeInvite(invite) }
+                    } label: {
+                        Label("Revoke invite", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Invite actions"))
+                .accessibilityIdentifier("invite_menu_\(invite.code)")
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.md)
+        .padding(.vertical, Theme.Spacing.sm)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                .fill(Theme.Colors.surfaceSubtle)
+        )
+    }
+
+    @ViewBuilder
+    private func inviteStatusChip(_ invite: InviteItemValue) -> some View {
+        if invite.isAccepted {
+            Text("Joined")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Theme.Colors.move)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Theme.Colors.move.opacity(0.14)))
+        } else if invite.isExpired() {
+            Text("Expired")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Theme.Colors.stretch)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Theme.Colors.stretch.opacity(0.14)))
+        } else {
+            let secondsRemaining = invite.expiresAt.timeIntervalSinceNow
+            let daysRemaining = Int(ceil(secondsRemaining / 86_400))
+            Group {
+                if secondsRemaining < 86_400 {
+                    Text("Pending · expires today")
+                } else {
+                    Text("Pending · expires in \(daysRemaining) d")
+                }
+            }
+            .font(.caption2.weight(.bold))
+            .roundedDigits()
+            .foregroundStyle(Theme.Colors.meditate)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Theme.Colors.meditate.opacity(0.14)))
+        }
+    }
+
+    private func inviteShareMessage(url: String, testflightURL: String?) -> String {
+        if let tf = testflightURL?.trimmingCharacters(in: .whitespacesAndNewlines), !tf.isEmpty {
+            return L10n.format(
+                "Join me on 3Musts — stretch, meditate and move every day.\n1) Install TestFlight and join: %@\n2) Open your invite: %@",
+                language: store.language,
+                in: .main,
+                tf,
+                url
+            )
+        }
+        return L10n.format(
+            "Join me on 3Musts — stretch, meditate and move every day.\nOpen your invite: %@",
+            language: store.language,
+            in: .main,
+            url
+        )
+    }
+
+    private func copyInviteLink(_ url: String, code: String) {
+        UIPasteboard.general.string = url
+        Haptics.impact(.light)
+        copiedInviteCode = code
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if copiedInviteCode == code {
+                copiedInviteCode = nil
+            }
+        }
+    }
+
     // MARK: - Sessions Card
 
     private var sessionsCard: some View {
@@ -563,5 +865,58 @@ struct ProfileView: View {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)
+    }
+
+    private func loadInvites() async {
+        invitesLoading = true
+        invitesError = nil
+        defer { invitesLoading = false }
+        do {
+            let list = try await store.listInvites()
+            invites = list.invites
+            if let tf = list.testflightURL, !tf.isEmpty {
+                testflightURL = tf
+            }
+        } catch {
+            invitesError = store.isOffline ? "Offline — connect to manage invites." : "Could not load invites."
+        }
+    }
+
+    private func submitCreateInvite() async {
+        isFriendEmailFocused = false
+        let trimmed = friendEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains("@"), trimmed.contains(".") else {
+            createInviteError = "Enter a valid email address."
+            return
+        }
+        createInviteError = nil
+        isCreatingInvite = true
+        defer { isCreatingInvite = false }
+
+        do {
+            let created = try await store.createInvite(email: trimmed)
+            friendEmail = ""
+            latestCreatedInvite = created
+            if let tf = created.testflightURL, !tf.isEmpty {
+                testflightURL = tf
+            }
+            Haptics.success()
+            await loadInvites()
+        } catch {
+            createInviteError = LocalizedStringKey(error.localizedDescription)
+        }
+    }
+
+    private func revokeInvite(_ invite: InviteItemValue) async {
+        do {
+            try await store.revokeInvite(code: invite.code)
+            invites.removeAll { $0.code == invite.code }
+            if latestCreatedInvite?.code == invite.code {
+                latestCreatedInvite = nil
+            }
+            Haptics.impact(.light)
+        } catch {
+            invitesError = "Could not revoke invite."
+        }
     }
 }

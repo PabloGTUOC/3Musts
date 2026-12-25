@@ -29,20 +29,21 @@ Create `deploy/.env` (mode 600) from `deploy/.env.example` with:
 - `POSTGRES_PASSWORD`: strong random password; `DATABASE_URL=postgres://postgres:<POSTGRES_PASSWORD>@3musts-db:5432/threemusts`
 - `JWT_SECRET`: random 64+ byte hex secret
 - `PUBLIC_URL=https://3musts.opinasdeque.es`, `MEDIA_DIR=/data/media`, `TZ=Europe/Madrid`
+- `TESTFLIGHT_URL` (optional): public TestFlight beta link from App Store Connect (shown on `/invite/:code` and in share messages once set)
 - `BACKUP_DIR=/srv/remotemount/MyCloudNAS/3musts-backups`, `BACKUP_MOUNT=/srv/remotemount/MyCloudNAS` (the guard checks the mount, not the subfolder)
 
 `proxy-network` must already exist (`docker network inspect proxy-network`).
 
 ## 3. Nginx Proxy Manager target
 
-`cloudflared` and Nginx Proxy Manager share `proxy-network`. The API answers only `/v1` and `/healthz` (everything else is 404), so the proxy host can forward all paths to `http://3musts-api:3000`.
+`cloudflared` and Nginx Proxy Manager share `proxy-network`. The API answers `/v1`, `/healthz`, `/invite/:code`, `/privacy`, and `/.well-known/apple-app-site-association` (everything else is 404), so the proxy host can forward all paths to `http://3musts-api:3000`.
 
 ## 4. Cloudflare Tunnel and Nginx Proxy Manager (order matters)
 
 1. **Cloudflare Zero Trust → Networks → Tunnels → (the NAS tunnel) → Public hostnames → Add:** subdomain `3musts`, domain `opinasdeque.es`, service `HTTP` → `nginx-proxy-manager:80` (the same target as the other `opinasdeque.es` hosts). Cloudflare terminates TLS.
    - **Do NOT put Cloudflare Access in front of `/v1`**: its login page breaks the iPhone and Apple Watch apps.
 2. **Nginx Proxy Manager → Hosts → Proxy Hosts → Add:** domain `3musts.opinasdeque.es`, scheme `http`, forward hostname `3musts-api`, port `3000`, "Block common exploits" on, no SSL certificate (like the other tunnel hosts).
-   - The API itself only serves `/v1` and `/healthz` and returns 404 for `/`. Until M4 (`3musts-web`), nothing else is routed.
+   - The API itself serves `/v1`, `/healthz`, `/invite/:code`, `/privacy`, and `/.well-known/apple-app-site-association`, and returns 404 for `/`. Until M4 (`3musts-web`), nothing else is routed.
 
 ## 5. Start the stack
 

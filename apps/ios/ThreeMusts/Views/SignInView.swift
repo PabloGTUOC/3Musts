@@ -127,6 +127,19 @@ struct SignInView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sign_in_button")
 
+                Button {
+                    store.pendingInviteInput = nil
+                    store.showJoinSheet = true
+                } label: {
+                    Text("I have an invite")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.meditate)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, Theme.Spacing.lg)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("have_invite_button")
+
                 #if DEBUG
                 if showDebugServerCard {
                     DebugServerCard()
@@ -138,6 +151,11 @@ struct SignInView: View {
             .padding(.horizontal, Theme.Spacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: Bindable(store).showJoinSheet) {
+            JoinSheetView()
+                .environment(store)
+                .environment(\.locale, L10n.locale(for: store.language))
+        }
     }
 
     private func bootstrappingView(progress: Double, status: String) -> some View {

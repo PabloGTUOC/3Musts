@@ -11,6 +11,7 @@ import { createInvitesRouter } from './routes/invites.js';
 import { createMediaRouter } from './routes/media.js';
 import { createPlansRouter } from './routes/plans.js';
 import { createProfileRouter } from './routes/profile.js';
+import { createPublicWebRouter } from './routes/publicWeb.js';
 import { createStatsRouter } from './routes/stats.js';
 import { createSyncRouter } from './routes/sync.js';
 
@@ -75,6 +76,8 @@ export function createApp({
     }
   });
 
+  app.use(createPublicWebRouter());
+
   app.use(
     OpenApiValidator.middleware({
       apiSpec,
@@ -98,8 +101,12 @@ export function createApp({
   app.use('/v1/export', createExportRouter(pool, authenticate));
 
   // Stub remaining M5 dashboard endpoints defined in openapi.yaml.
-  app.use((_req: Request, res: Response) => {
+  app.use('/v1', (_req: Request, res: Response) => {
     res.status(501).json({ error: 'not_implemented' });
+  });
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ error: 'not_found', message: 'Not found' });
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
